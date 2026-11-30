@@ -26,6 +26,7 @@ class VideoSpec:
     require_audio: bool = True
     expected_duration_s: float | None = None
     duration_tolerance_s: float = 0.5
+    expected_frames: int | None = None  # exact; catches dropped/duplicated frames at chunk joins
     min_bytes: int = 50_000
 
 
@@ -85,6 +86,14 @@ def evaluate(path: Path, probe: dict[str, Any], spec: VideoSpec) -> ProbeReport:
             fail(f"video codec {video.get('codec_name')} != {spec.video_codec}")
         if video.get("pix_fmt") != spec.pixel_format:
             fail(f"pixel format {video.get('pix_fmt')} != {spec.pixel_format}")
+        nb = video.get("nb_frames")
+        if nb is not None and str(nb).isdigit():
+            report.facts["frames"] = int(nb)
+        if spec.expected_frames is not None:
+            if "frames" not in report.facts:
+                fail("frame count unavailable from the container")
+            elif report.facts["frames"] != spec.expected_frames:
+                fail(f"{report.facts['frames']} frames != expected {spec.expected_frames}")
 
     if audio is None:
         if spec.require_audio:

@@ -19,6 +19,9 @@ from evf.config import REPO_ROOT, get_settings
 from evf.logging import configure_logging, get_logger
 from evf.qa.probe import VideoSpec, check_video
 from evf.qa.stills import contact_sheet, extract_stills
+from evf.render.assemble import assemble as assemble_chunks
+from evf.render.assemble import sha256
+from evf.render.plan import RenderGateError, prepare_render
 from evf.review import render_review_sheet
 from evf.schemas.course import load_course
 from evf.schemas.lesson import Lesson
@@ -202,15 +205,19 @@ def qa_video(
 ) -> None:
     """Check a rendered MP4 against the delivery spec (1080p, 30 fps, H.264, AAC)."""
     s = get_settings()
-    if props is not None and duration is None:
+    expected_frames = None
+    if props is not None:
         tl = RenderProps.model_validate_json(props.read_text(encoding="utf-8")).timeline
-        duration = tl.duration_s
+        expected_frames = tl.total_frames
+        if duration is None:
+            duration = tl.duration_s
     spec = VideoSpec(
         width=s.width,
         height=s.height,
         fps=s.fps,
         require_audio=require_audio,
         expected_duration_s=duration,
+        expected_frames=expected_frames,
     )
     result = check_video(path, spec)
     if report:
@@ -235,6 +242,79 @@ def qa_stills(
     stills = extract_stills(video, render_props, out)
     sheet = contact_sheet(stills, out / "contact-sheet.jpg")
     typer.echo(f"{len(stills)} stills + {sheet}")
+
+
+@app.command("render-plan")
+def render_plan(
+    lesson_id: Annotated[str, typer.Argument(help="For example S02E01.")],
+    out_dir: Annotated[Path, typer.Option(help="Where props/plan/chapters are written.")] = Path(
+        "build/render"
+    ),
+    chunks: Annotated[int, typer.Option(min=1, max=8, help="Parallel render jobs.")] = 4,
+    burn_subtitles: Annotated[bool, typer.Option(help="Burn Urdu subtitles in.")] = True,
+    allow_unapproved: Annotated[
+        bool, typer.Option(help="Preview a script that is not approved yet.")
+    ] = False,
+    course_path: Annotated[Path, typer.Option("--course", exists=True)] = DEFAULT_COURSE,
+    github_output: Annotated[
+        Path | None, typer.Option(envvar="GITHUB_OUTPUT", help="Append the job matrix here.")
+    ] = None,
+) -> None:
+    """Gate (approved + zero issues), build render props and split the render into chunks."""
+    s = get_settings()
+    try:
+        plan = prepare_render(
+            lesson_id,
+            load_course(course_path),
+            out_dir,
+            chunks=chunks,
+            burn_subtitles=burn_subtitles,
+            fps=s.fps,
+            width=s.width,
+            height=s.height,
+            allow_unapproved=allow_unapproved,
+        )
+    except (RenderGateError, LessonLoadError) as exc:
+        typer.secho(f"✗ {lesson_id}: not rendered", fg="red", err=True)
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    matrix = json.dumps(plan.matrix(), separators=(",", ":"))
+    if github_output:
+        with github_output.open("a", encoding="utf-8") as fh:
+            fh.write(f"matrix={matrix}\ntotal_frames={plan.total_frames}\n")
+    typer.echo(
+        f"{lesson_id}: {plan.total_frames} frames ({plan.duration}) in {len(plan.chunks)} chunk(s)"
+    )
+    for c in plan.chunks:
+        typer.echo(f"  {c.name}: frames {c.frames_arg}")
+
+
+@app.command()
+def assemble(
+    chunks: Annotated[list[Path], typer.Argument(exists=True, dir_okay=False)],
+    out: Annotated[Path, typer.Option(help="Final MP4.")],
+    manifest: Annotated[Path | None, typer.Option(help="Write a render manifest JSON.")] = None,
+) -> None:
+    """Join chunk renders (in the order given) into one MP4 without re-encoding."""
+    assemble_chunks(chunks, out)
+    digest = sha256(out)
+    if manifest:
+        manifest.parent.mkdir(parents=True, exist_ok=True)
+        manifest.write_text(
+            json.dumps(
+                {
+                    "file": out.name,
+                    "bytes": out.stat().st_size,
+                    "sha256": digest,
+                    "chunks": [c.name for c in chunks],
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+    typer.echo(f"{len(chunks)} chunk(s) -> {out} (sha256 {digest[:12]})")
 
 
 if __name__ == "__main__":
