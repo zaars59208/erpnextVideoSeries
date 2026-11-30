@@ -10,10 +10,12 @@ import { colors, motion } from "../theme/tokens";
 
 type Box = { cx: number; cy: number; w: number; h: number };
 
-const NODE_W = 270;
-const NODE_H = 104;
-const HUB_W = 330;
-const HUB_H = 124;
+// Nominal sizes used for placement and arrow end points. Cards size to their
+// content (labels never wrap), centred on the nominal box.
+const NODE_W = 300;
+const NODE_H = 112;
+const HUB_W = 340;
+const HUB_H = 132;
 
 export const diagramLayout = (
   layout: DiagramVisual["layout"],
@@ -55,7 +57,7 @@ export const diagramLayout = (
 };
 
 /** Point where the segment from a's centre towards b leaves a's rectangle. */
-const exitPoint = (a: Box, b: Box, pad = 10): Point => {
+const exitPoint = (a: Box, b: Box, pad = 18): Point => {
   const dx = b.cx - a.cx;
   const dy = b.cy - a.cy;
   const tx = dx === 0 ? Number.POSITIVE_INFINITY : (a.w / 2 + pad) / Math.abs(dx);
@@ -138,18 +140,19 @@ export const DiagramScene: React.FC<{ visual: DiagramVisual }> = ({ visual }) =>
               glow={isHub}
               style={{
                 position: "absolute",
-                left: box.cx - box.w / 2,
-                top: box.cy - box.h / 2,
-                width: box.w,
-                height: box.h,
+                left: box.cx,
+                top: box.cy,
+                minWidth: box.w,
+                minHeight: box.h,
+                whiteSpace: "nowrap",
                 display: "flex",
                 flexDirection: "row-reverse",
                 alignItems: "center",
                 gap: 16,
-                padding: "0 22px",
+                padding: "6px 22px",
                 background: isHub ? `${colors.violet}22` : colors.navy800,
                 opacity: p,
-                transform: `scale(${interpolate(p, [0, 1], [0.8, 1])})`,
+                transform: `translate(-50%, -50%) scale(${interpolate(p, [0, 1], [0.8, 1])})`,
               }}
             >
               <AnimatedIcon name={node.icon} size={isHub ? 64 : 54} delay={start} color={isHub ? colors.violet : colors.cyan} />
