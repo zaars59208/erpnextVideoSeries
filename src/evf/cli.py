@@ -19,6 +19,7 @@ from evf.config import REPO_ROOT, get_settings
 from evf.logging import configure_logging, get_logger
 from evf.qa.probe import VideoSpec, check_video
 from evf.qa.stills import contact_sheet, extract_stills
+from evf.review import render_review_sheet
 from evf.schemas.course import load_course
 from evf.schemas.lesson import Lesson
 from evf.subtitles.cues import build_cues
@@ -116,6 +117,27 @@ def timeline(
     )
     for ch in tl.chapters:
         typer.echo(f"  {format_timestamp(ch.start_s)} {ch.title}")
+
+
+@app.command()
+def review(
+    lesson_path: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    out: Annotated[
+        Path | None, typer.Option(help="Defaults to REVIEW.md next to the lesson.")
+    ] = None,
+) -> None:
+    """Write the human-readable script review sheet (Markdown) for a lesson."""
+    s = get_settings()
+    try:
+        lesson = load_lesson(lesson_path)
+    except LessonLoadError as exc:
+        typer.secho(f"✗ {lesson_path}", fg="red", err=True)
+        typer.echo(str(exc.error), err=True)
+        raise typer.Exit(1) from exc
+    tl = build_timeline(lesson, fps=s.fps, width=s.width, height=s.height)
+    target = out or lesson_path.with_name("REVIEW.md")
+    target.write_text(render_review_sheet(lesson, tl), encoding="utf-8", newline="\n")
+    typer.echo(f"{lesson.lesson_id}: review sheet -> {target}")
 
 
 @app.command()

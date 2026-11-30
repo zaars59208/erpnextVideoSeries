@@ -31,6 +31,7 @@ seasons:
       - lesson_id: S02E01
         title: { ur: ERPNext کیا ہے؟, en: "What is ERPNext?" }
         source_urls: [https://docs.frappe.io/erpnext/introduction]
+        status: script_draft
       - lesson_id: S02E02
         title: { ur: ERPNext کی اہم خصوصیات, en: Key Features of ERPNext }
         source_urls: [https://docs.frappe.io/erpnext/introduction]

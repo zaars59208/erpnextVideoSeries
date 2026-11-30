@@ -21,8 +21,8 @@ the results in Cloudflare R2 and prepares YouTube uploads that need human approv
 |---|---|---|
 | 1 | Architecture, repo structure, lesson schema, timeline engine, brand system, CI | **Done** |
 | 2 | Professional Remotion template (all scene components) | **Done** |
-| 3 | Hand-written sample lesson (Al-Madina Auto Parts) | Next |
-| 4 | Render the sample in GitHub Actions + QA | Planned |
+| 3 | Hand-written sample lesson S02E01 (Al-Madina Auto Parts) | **Script ready for your review** |
+| 4 | Render the sample in GitHub Actions + QA | Next |
 | 5 | Doc extraction + Claude Urdu script generation | Planned |
 | 6 | Narration (Azure TTS / own voice) + subtitles | Planned |
 | 7 | Cloudflare R2 storage | Planned |
@@ -50,6 +50,7 @@ pip install -e ".[dev]"
 pytest                                               # fast, no rendering
 evf course                                           # show the course catalogue
 evf validate content/lessons/*/lesson.json           # check a lesson
+evf review content/lessons/S02E01/lesson.json        # regenerate the script review sheet
 cd video && npm ci && npm run typecheck              # type-check the video engine
 ```
 

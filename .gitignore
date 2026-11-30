@@ -15,6 +15,10 @@ out/
 *.mp3
 *.m4a
 
+# Downloaded Actions artifacts for local review (never committed)
+samplePresets/
+previews/
+
 # Secrets
 .env
 *.pem

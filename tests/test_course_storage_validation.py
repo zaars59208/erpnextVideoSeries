@@ -17,7 +17,7 @@ def test_course_catalogue_is_valid() -> None:
     assert course.producer == "WebPenter"
     assert [s.number for s in course.seasons] == list(range(1, 14))
     lesson = course.find_lesson("S02E01")
-    assert lesson is not None and lesson.status is LessonStatus.PLANNED
+    assert lesson is not None and lesson.status is not LessonStatus.PUBLISHED
 
 
 def test_episode_layout_matches_storage_convention() -> None:

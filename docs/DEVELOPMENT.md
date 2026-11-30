@@ -27,6 +27,7 @@ cd video && npm run typecheck && npm test
 | `evf schema export` | Write JSON Schemas |
 | `evf qa-video <file.mp4> [--duration S or --props p.json] [--no-require-audio] [--report r.json]` | Technical QA of a render |
 | `evf qa-stills <file.mp4> <props.json> [--out dir]` | One review still per scene + contact sheet |
+| `evf review <lesson.json> [--out REVIEW.md]` | Human-readable script review sheet: narration, on-screen text, claims and sources per scene |
 
 ## Adding a new lesson *(manual path until Phase 5 automates it)*
 
@@ -64,3 +65,16 @@ invisible and impossible to review.
 - Use the Urdu question mark `؟`, comma `،` and full stop `۔`.
 - `evf validate` flags Arabic look-alike letters, narration that is mostly English, overlong
   on-screen text, glossary terms that are never spoken, chapter problems, and a missing trademark notice.
+
+## Writing and approving a lesson
+
+1. Write or edit `content/lessons/<ID>/lesson.json`. The folder name must equal `lesson_id`.
+2. `evf validate --strict content/lessons/<ID>/lesson.json`. Committed lessons must have **zero** issues.
+3. `evf review content/lessons/<ID>/lesson.json` regenerates `REVIEW.md`. A test fails if it is stale.
+4. Every content scene lists `claims`:
+   - **documented**: stated by an official page, with `source_ids`;
+   - **explanation**: our teaching wording;
+   - **example**: Al-Madina Auto Parts (fictional). A `business_example` scene can never carry a documented claim.
+5. The reviewer reads `REVIEW.md` against the source pages, then sets the lesson's `status` in
+   `content/course/course.yaml` from `script_draft` to `script_approved`. Only approved scripts move on
+   to narration and final rendering.
