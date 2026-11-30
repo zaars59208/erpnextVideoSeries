@@ -18,7 +18,7 @@ from pydantic.json_schema import JsonSchemaMode
 from evf.config import REPO_ROOT, get_settings
 from evf.logging import configure_logging, get_logger
 from evf.qa.probe import VideoSpec, check_video
-from evf.qa.stills import contact_sheet, extract_stills
+from evf.qa.stills import contact_sheet, extract_stills, review_frames
 from evf.render.assemble import assemble as assemble_chunks
 from evf.render.assemble import sha256
 from evf.render.plan import RenderGateError, prepare_render
@@ -244,6 +244,16 @@ def qa_stills(
     typer.echo(f"{len(stills)} stills + {sheet}")
 
 
+@app.command("review-frames")
+def review_frames_cmd(
+    props: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+) -> None:
+    """Print one review frame per scene: `<NN>_<template>_<scene_id> <frame>` lines."""
+    render_props = RenderProps.model_validate_json(props.read_text(encoding="utf-8"))
+    for rf in review_frames(render_props):
+        typer.echo(f"{rf.index:02d}_{rf.template}_{rf.scene_id} {rf.frame}")
+
+
 @app.command("render-plan")
 def render_plan(
     lesson_id: Annotated[str, typer.Argument(help="For example S02E01.")],
@@ -251,7 +261,9 @@ def render_plan(
         "build/render"
     ),
     chunks: Annotated[int, typer.Option(min=1, max=8, help="Parallel render jobs.")] = 4,
-    burn_subtitles: Annotated[bool, typer.Option(help="Burn Urdu subtitles in.")] = True,
+    burn_subtitles: Annotated[
+        bool, typer.Option(help="Burn Urdu subtitles in (off: captions ship as a YouTube track).")
+    ] = False,
     allow_unapproved: Annotated[
         bool, typer.Option(help="Preview a script that is not approved yet.")
     ] = False,

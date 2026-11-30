@@ -5,6 +5,17 @@ import { colors, fonts, type } from "../theme/tokens";
 type UrduVariant = "urduDisplay" | "urduH1" | "urduBody" | "urduCaption";
 
 /**
+ * Nastaliq ink reaches well outside the line box: descenders such as the tail of
+ * ے or the stem of ہم hang about 0.4em below it, and tall strokes (گ ک) rise above it.
+ * These floors reserve that room so the English line or neighbour underneath is
+ * never overlapped. A caller can ask for more padding, but never less.
+ */
+export const URDU_DESCENDER_ROOM = 0.42;
+export const URDU_ASCENDER_ROOM = 0.14;
+
+const px = (v: unknown): number => (typeof v === "number" ? v : 0);
+
+/**
  * Urdu text: RTL, Nastaliq, isolated English runs, generous line height
  * (Nastaliq ascenders/descenders clip with normal line heights).
  */
@@ -15,6 +26,10 @@ export const UrduText: React.FC<{
   style?: CSSProperties;
 }> = ({ children, variant = "urduBody", color = colors.text, style }) => {
   const t = type[variant];
+  const { paddingBlock, paddingTop, paddingBottom, ...rest } = style ?? {};
+  const size = typeof rest.fontSize === "number" ? rest.fontSize : t.size;
+  const top = Math.max(px(paddingTop ?? paddingBlock), size * URDU_ASCENDER_ROOM);
+  const bottom = Math.max(px(paddingBottom ?? paddingBlock), size * URDU_DESCENDER_ROOM);
   return (
     <div
       dir="rtl"
@@ -27,9 +42,9 @@ export const UrduText: React.FC<{
         color,
         unicodeBidi: "isolate",
         textAlign: "center",
-        // Keep Nastaliq's tall glyphs inside their box.
-        paddingBlock: t.size * 0.1,
-        ...style,
+        ...rest,
+        paddingTop: top,
+        paddingBottom: bottom,
       }}
     >
       {isolateLtrRuns(children)}

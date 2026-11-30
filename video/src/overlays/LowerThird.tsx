@@ -5,7 +5,9 @@ import { colors, gradients, layout, motion } from "../theme/tokens";
 /**
  * Glossary lower third: introduces an English ERPNext term with its Urdu
  * explanation the first time it is spoken. Anchored bottom-right (the
- * start of an Urdu line), above the subtitle zone.
+ * start of an Urdu line) in the reserved strip below the content area
+ * (SceneLayout keeps the bottom CONTENT_BOTTOM px free), so it never covers
+ * scene content.
  */
 export const LowerThird: React.FC<{ term: string; explanation: string; durationInFrames: number }> = ({
   term,
@@ -26,7 +28,7 @@ export const LowerThird: React.FC<{ term: string; explanation: string; durationI
       style={{
         position: "absolute",
         right: layout.safeX,
-        bottom: 150,
+        bottom: 26,
         maxWidth: 980,
         display: "flex",
         flexDirection: "row-reverse",

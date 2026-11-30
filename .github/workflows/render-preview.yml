@@ -1,6 +1,6 @@
 # Renders the design system in the cloud and checks it:
 #   - BrandBoard still + SeriesOpener (brand assets)
-#   - the Scene Gallery lesson (every scene template, burned-in Urdu subtitles)
+#   - the Scene Gallery lesson (every scene template; captions are not burned in)
 # Output artifact: videos, per-scene stills, contact sheets and QA reports.
 name: Render preview
 
@@ -11,14 +11,7 @@ on:
         description: "Render the full scene gallery (about 2.5 minutes of video)"
         type: boolean
         default: true
-  push:
-    branches: [main]
-    paths:
-      - "video/**"
-      - "content/fixtures/**"
-      - "src/evf/timeline.py"
-      - "src/evf/subtitles/**"
-      - ".github/workflows/render-preview.yml"
+  # Manual only: the fast "Layout check" workflow covers every push.
 
 permissions:
   contents: read
@@ -32,7 +25,7 @@ jobs:
     runs-on: ubuntu-24.04   # standard runner: 4 vCPU / 16 GB
     timeout-minutes: 45
     env:
-      GALLERY: ${{ github.event_name == 'push' || inputs.gallery }}
+      GALLERY: ${{ inputs.gallery }}
     steps:
       - uses: actions/checkout@v5
 
@@ -83,11 +76,11 @@ jobs:
             --report video/out/qa/series-opener.json
 
       # -------------------------------------------------------------- gallery
-      - name: Build gallery render props (with burned-in subtitles)
+      - name: Build gallery render props
         if: env.GALLERY == 'true'
         run: |
           evf timeline content/fixtures/scene-gallery.json \
-            --out video/out/scene-gallery.props.json --burn-subtitles
+            --out video/out/scene-gallery.props.json
 
       - name: Render scene gallery
         if: env.GALLERY == 'true'

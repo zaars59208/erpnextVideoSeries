@@ -56,7 +56,7 @@ export const QuizScene: React.FC<{ visual: QuizVisual }> = ({ visual }) => {
       <div style={{ display: "flex", flexDirection: "column", width: "100%", gap: 26 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           {visual.reveal_answer ? <Countdown from={optionStarts[n - 1] ?? 0} to={revealAt} /> : <div />}
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6, maxWidth: 1400 }}>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 14, maxWidth: 1400 }}>
             <div style={enterUp(frame, fps, 0, 16)}>
               <Pill>Quiz · سوال</Pill>
             </div>

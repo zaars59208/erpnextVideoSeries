@@ -21,9 +21,9 @@ on:
         options: ["1", "2", "4", "6", "8"]
         default: "4"
       burn_subtitles:
-        description: "Burn Urdu subtitles into the video"
+        description: "Burn Urdu subtitles into the video (normally off: captions go to YouTube as a track)"
         type: boolean
-        default: true
+        default: false
       allow_unapproved:
         description: "Preview a script that is not approved yet (never for publishing)"
         type: boolean
@@ -44,7 +44,7 @@ concurrency:
 env:
   LESSON_ID: ${{ inputs.lesson_id || 'S02E01' }}
   CHUNKS: ${{ inputs.chunks || '4' }}
-  BURN_SUBTITLES: ${{ github.event_name == 'push' || inputs.burn_subtitles }}
+  BURN_SUBTITLES: ${{ github.event_name == 'workflow_dispatch' && inputs.burn_subtitles }}
   ALLOW_UNAPPROVED: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_unapproved }}
 
 jobs:
@@ -70,7 +70,7 @@ jobs:
         run: |
           [[ "$LESSON_ID" =~ ^S[0-9]{2}E[0-9]{2}$ ]] || { echo "::error::bad lesson id"; exit 1; }
           args=(--out-dir build/render --chunks "$CHUNKS")
-          [[ "$BURN_SUBTITLES" == "true" ]] || args+=(--no-burn-subtitles)
+          [[ "$BURN_SUBTITLES" == "true" ]] && args+=(--burn-subtitles)
           if [[ "$ALLOW_UNAPPROVED" == "true" ]]; then
             echo "::warning::Rendering an unapproved script as a preview."
             args+=(--allow-unapproved)

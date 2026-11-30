@@ -7,6 +7,7 @@ is shown to the human reviewer.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -43,6 +44,12 @@ class LessonLoadError(Exception):
         super().__init__(f"{path}: {error}")
         self.path = path
         self.error = error
+
+
+def mentions_term(text: str, term: str) -> bool:
+    """Whole-term match, like the video engine: "ERP" does not match inside "ERPNext"."""
+    pattern = rf"(?<![A-Za-z0-9]){re.escape(term)}(?![A-Za-z0-9])"
+    return re.search(pattern, text, flags=re.IGNORECASE) is not None
 
 
 def load_lesson(path: Path) -> Lesson:
@@ -96,7 +103,7 @@ def check_lesson(lesson: Lesson) -> list[Issue]:
         error("lesson", "no scene makes a 'documented' claim - lessons must be grounded in docs")
 
     for term in lesson.glossary:
-        if term.term.lower() not in all_narration.lower():
+        if not mentions_term(all_narration, term.term):
             warn(f"glossary.{term.term}", "term is defined but never spoken in the narration")
 
     timeline = build_timeline(lesson)

@@ -14,6 +14,12 @@ const GAP_FRAMES = 12;
 const START_DELAY = 20;
 const TAIL = 12;
 
+const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Whole-term match: "ERP" must not match inside "ERPNext". */
+export const mentionsTerm = (text: string, term: string): boolean =>
+  new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(term)}(?![A-Za-z0-9])`, "i").test(text);
+
 /**
  * Each glossary term gets a lower third in the first content scene whose
  * narration mentions it. Terms that first appear in the same scene are shown
@@ -26,11 +32,11 @@ export const planLowerThirds = (lesson: Lesson, timeline: Timeline): LowerThirdP
     if (SKIP_TEMPLATES.has(scene.visual.template)) return;
     const timing = timeline.scenes[sceneIndex];
     if (!timing) return;
-    const text = scene.narration.text.toLowerCase();
+    const text = scene.narration.text;
     let cursor = timing.audio_start_frame + START_DELAY;
     for (let i = 0; i < pending.length; ) {
       const term = pending[i];
-      if (term && text.includes(term.term.toLowerCase())) {
+      if (term && mentionsTerm(text, term.term)) {
         const room = timing.duration_frames - TAIL - cursor;
         if (room >= 90) {
           const duration = Math.min(SHOW_FRAMES, room);
