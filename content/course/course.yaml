@@ -1,0 +1,73 @@
+# ERPNext Urdu Course - series catalogue (the production backlog).
+#
+# Adding seasons/lessons is a data-only change; the engine never changes.
+# source_urls must be official pages (docs.frappe.io, frappe.io, erpnext.com).
+# Only URLs that have been checked are listed; the Phase 5 extractor fills in
+# the rest from the official docs tree before a lesson is generated.
+schema_version: "1.0"
+producer: WebPenter
+series_title:
+  ur: ERPNext اردو کورس
+  en: ERPNext Urdu Course
+
+seasons:
+  - number: 1
+    title: { ur: ERP کی بنیادی باتیں, en: ERP Fundamentals }
+    description: What an ERP system is and why businesses use one, before touching ERPNext.
+    lessons:
+      - lesson_id: S01E01
+        title: { ur: ERP کیا ہے؟, en: "What is ERP?" }
+      - lesson_id: S01E02
+        title: { ur: کاروبار کے بنیادی عمل, en: Core Business Processes }
+      - lesson_id: S01E03
+        title: { ur: کاروبار کو ERP کی ضرورت کیوں ہے؟, en: Why Businesses Need ERP }
+      - lesson_id: S01E04
+        title: { ur: المدینہ آٹو پارٹس سے ملیے, en: Meet Al-Madina Auto Parts }
+
+  - number: 2
+    title: { ur: ERPNext کا تعارف, en: ERPNext Introduction }
+    description: What ERPNext is, its modules, and the technology underneath.
+    lessons:
+      - lesson_id: S02E01
+        title: { ur: ERPNext کیا ہے؟, en: "What is ERPNext?" }
+        source_urls: [https://docs.frappe.io/erpnext/introduction]
+      - lesson_id: S02E02
+        title: { ur: ERPNext کی اہم خصوصیات, en: Key Features of ERPNext }
+        source_urls: [https://docs.frappe.io/erpnext/introduction]
+      - lesson_id: S02E03
+        title: { ur: ERPNext کے پیچھے کی ٹیکنالوجی, en: "Under the Hood: Frappe Framework" }
+        source_urls: [https://docs.frappe.io/erpnext/introduction]
+
+  - number: 3
+    title: { ur: انسٹالیشن اور سیٹ اپ, en: Installation and Setup }
+    description: Hosted vs self-hosted options, the setup wizard, company and fiscal year.
+  - number: 4
+    title: { ur: یوزرز اور پرمیشنز, en: Users and Permissions }
+    description: Users, roles, role permissions and user permissions.
+  - number: 5
+    title: { ur: سیلنگ (فروخت), en: Selling }
+    description: Customers, quotations, sales orders, delivery and sales invoices.
+  - number: 6
+    title: { ur: بائنگ (خریداری), en: Buying }
+    description: Suppliers, purchase orders, purchase receipts and purchase invoices.
+  - number: 7
+    title: { ur: اسٹاک مینجمنٹ, en: Stock Management }
+    description: Items, warehouses, stock entries, valuation and stock reports.
+  - number: 8
+    title: { ur: اکاؤنٹنگ, en: Accounting }
+    description: Chart of accounts, journal entries, payments and financial statements.
+  - number: 9
+    title: { ur: مینوفیکچرنگ, en: Manufacturing }
+    description: BOMs, work orders and production planning.
+  - number: 10
+    title: { ur: ہیومن ریسورسز, en: Human Resources }
+    description: Employees, attendance, leave and payroll (Frappe HR app).
+  - number: 11
+    title: { ur: رپورٹس اور ڈیش بورڈز, en: Reports and Dashboards }
+    description: Standard reports, report builder, dashboards and charts.
+  - number: 12
+    title: { ur: کسٹمائزیشن اور آٹومیشن, en: Customization and Automation }
+    description: Custom fields, print formats, notifications, workflows and scripting.
+  - number: 13
+    title: { ur: مکمل بزنس امپلیمنٹیشن, en: Complete Business Implementation }
+    description: Implementing ERPNext end to end for Al-Madina Auto Parts.

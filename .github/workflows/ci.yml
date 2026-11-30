@@ -1,0 +1,65 @@
+# Fast checks on every push / PR. No rendering here.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python pipeline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install ffmpeg (for the ffprobe integration test)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+      - run: pip install -e ".[dev]"
+      - run: ruff check src tests
+      - run: ruff format --check src tests
+      - run: mypy
+      - run: pytest
+      - name: Course catalogue is valid
+        run: evf course
+      - name: Committed lessons are valid
+        run: |
+          shopt -s nullglob
+          files=(content/lessons/*/lesson.json)
+          if (( ${#files[@]} )); then evf validate "${files[@]}"; else echo "No lessons committed yet."; fi
+      - name: JSON Schemas are up to date
+        run: evf schema export && git diff --exit-code -- schemas/
+
+  video:
+    name: Video engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: video
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+      - run: npm ci
+      - name: Generated TypeScript types match the schema
+        run: npm run gen:types && git diff --exit-code -- src/generated/
+      - run: npm run typecheck
+      - run: npm test
+      - name: Bundle (webpack build, no render)
+        run: npx remotion bundle src/index.ts --out-dir out/bundle

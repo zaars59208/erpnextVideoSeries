@@ -1,0 +1,1372 @@
+{
+  "$defs": {
+    "BilingualText": {
+      "additionalProperties": false,
+      "description": "On-screen text. ``ur`` is primary; ``en`` keeps the official English term.",
+      "properties": {
+        "ur": {
+          "minLength": 1,
+          "title": "Ur",
+          "type": "string"
+        },
+        "en": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "En"
+        }
+      },
+      "required": [
+        "ur"
+      ],
+      "title": "BilingualText",
+      "type": "object"
+    },
+    "BulletItem": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "$ref": "#/$defs/BilingualText"
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IconName"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "BulletItem",
+      "type": "object"
+    },
+    "BulletListVisual": {
+      "additionalProperties": false,
+      "properties": {
+        "template": {
+          "const": "bullet_list",
+          "default": "bullet_list",
+          "title": "Template",
+          "type": "string"
+        },
+        "heading": {
+          "$ref": "#/$defs/BilingualText"
+        },
+        "bullets": {
+          "items": {
+            "$ref": "#/$defs/BulletItem"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Bullets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "heading",
+        "bullets"
+      ],
+      "title": "BulletListVisual",
+      "type": "object"
+    },
+    "BusinessExampleVisual": {
+      "additionalProperties": false,
+      "properties": {
+        "template": {
+          "const": "business_example",
+          "default": "business_example",
+          "title": "Template",
+          "type": "string"
+        },
+        "heading": {
+          "$ref": "#/$defs/BilingualText"
+        },
+        "business": {
+          "default": "Al-Madina Auto Parts",
+          "minLength": 1,
+          "title": "Business",
+          "type": "string"
+        },
+        "scenario": {
+          "minLength": 1,
+          "title": "Scenario",
+          "type": "string"
+        },
+        "data_points": {
+          "items": {
+            "$ref": "#/$defs/DataPoint"
+          },
+          "maxItems": 6,
+          "title": "Data Points",
+          "type": "array"
+        }
+      },
+      "required": [
+        "heading",
+        "scenario"
+      ],
+      "title": "BusinessExampleVisual",
+      "type": "object"
+    },
+    "ChapterVisual": {
+      "additionalProperties": false,
+      "properties": {
+        "template": {
+          "const": "chapter",
+          "default": "chapter",
+          "title": "Template",
+          "type": "string"
+        },
+        "chapter_number": {
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Chapter Number",
+          "type": "integer"
+        },
+        "title": {
+          "$ref": "#/$defs/BilingualText"
+        }
+      },
+      "required": [
+        "chapter_number",
+        "title"
+      ],
+      "title": "ChapterVisual",
+      "type": "object"
+    },
+    "Chart": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "bar",
+            "line",
+            "donut"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BilingualText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/ChartSeriesPoint"
+          },
+          "maxItems": 12,
+          "minItems": 2,
+          "title": "Points",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "points"
+      ],
+      "title": "Chart",
+      "type": "object"
+    },
+    "ChartSeriesPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "minimum": 0,
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "title": "ChartSeriesPoint",
+      "type": "object"
+    },
+    "Claim": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ClaimKind"
+        },
+        "source_ids": {
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9_\\-]{0,63}$",
+            "type": "string"
+          },
+          "title": "Source Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "text",
+        "kind"
+      ],
+      "title": "Claim",
+      "type": "object"
+    },
+    "ClaimKind": {
+      "enum": [
+        "documented",
+        "example",
+        "explanation"
+      ],
+      "title": "ClaimKind",
+      "type": "string"
+    },
+    "CodeVisual": {
+      "additionalProperties": false,
+      "properties": {
+        "template": {
+          "const": "code_explanation",
+          "default": "code_explanation",
+          "title": "Template",
+          "type": "string"
+        },
+        "heading": {
+          "$ref": "#/$defs/BilingualText"
+        },
+        "language": {
+          "enum": [
+            "python",
+            "javascript",
+            "json",
+            "bash",
+            "sql",
+            "jinja"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "code": {
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "highlight_lines": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Highlight Lines",
+          "type": "array"
+        }
+      },
+      "required": [
+        "heading",
+        "language",
+        "code"
+      ],
+      "title": "CodeVisual",
+      "type": "object"
+    },
+    "ComparisonColumn": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/BilingualText"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/BilingualText"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Points",
+          "type": "array"
+        },
+        "tone": {
+          "default": "neutral",
+          "enum": [
+            "negative",
+            "neutral",
+            "positive"
+          ],
+          "title": "Tone",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "points"
+      ],
+      "title": "ComparisonColumn",
+      "type": "object"
+    },
+    "ComparisonVisual": {
+      "additionalProperties": false,
+      "properties": {
+        "template": {
+          "const": "comparison",
+          "default": "comparison",
+          "title": "Template",
+          "type": "string"
+        },
+        "heading": {
+          "$ref": "#/$defs/BilingualText"
+        },
+        "left": {
+          "$ref": "#/$defs/ComparisonColumn"
+        },
+        "right": {
+          "$ref": "#/$defs/ComparisonColumn"
+        }
+      },
+      "required": [
+        "heading",
+        "left",
+        "right"
+      ],
+      "title": "ComparisonVisual",
+      "type": "object"
+    },
+    "DashboardVisual": {
+      "additionalProperties": false,
+      "properties": {
+        "template": {
+          "const": "dashboard",
+          "default": "dashboard",
+          "title": "Template",
+          "type": "string"
+        },
+        "heading": {
+          "$ref": "#/$defs/BilingualText"
+        },
+        "metrics": {
+          "items": {
+            "$ref": "#/$defs/Metric"
+          },
+          "maxItems": 4,
+          "title": "Metrics",
+          "type": "array"
+        },
+        "chart": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Chart"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "heading"
+      ],
+      "title": "DashboardVisual",
+      "type": "object"
+    },
+    "DataPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/BilingualText"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "title": "DataPoint",
+      "type": "object"
+    },
+    "DiagramEdge": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "pattern": "^[a-z0-9][a-z0-9_\\-]{0,63}$",
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "pattern": "^[a-z0-9][a-z0-9_\\-]{0,63}$",
+          "title": "Target",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BilingualText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ],
+      "title": "DiagramEdge",
+      "type": "object"
+    },
+    "DiagramNode": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_\\-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "$ref": "#/$defs/BilingualText"
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IconName"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "title": "DiagramNode",
+      "type": "object"
+    },
+    "DiagramVisual": {
+      "additionalProperties": false,
+      "properties": {
+        "template": {
+          "const": "diagram",
+          "default": "diagram",
+          "title": "Template",
+          "type": "string"
+        },
+        "heading": {
+          "$ref": "#/$defs/BilingualText"
+        },
+        "layout": {
+          "default": "hub",
+          "enum": [
+            "hub",
+            "hierarchy",
+            "grid"
+          ],
+          "title": "Layout",
+          "type": "string"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/DiagramNode"
+          },
+          "maxItems": 10,
+          "minItems": 2,
+          "title": "Nodes",
+          "type": "array"
+        },
+        "edges": {
+          "items": {
+            "$ref": "#/$defs/DiagramEdge"
+          },
+          "maxItems": 20,
+          "title": "Edges",
+          "type": "array"
+        }
+      },
+      "required": [
+        "heading",
+        "nodes"
+      ],
+      "title": "DiagramVisual",
+      "type": "object"
+    },
+    "Difficulty": {
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "title": "Difficulty",
+      "type": "string"
+    },
+    "GlossaryTerm": {
+      "additionalProperties": false,
+      "properties": {
+        "term": {
+          "minLength": 1,
+          "title": "Term",
+          "type": "string"
+        },
+        "explanation_ur": {
+          "minLength": 1,
+          "title": "Explanation Ur",
+          "type": "string"
+        }
+      },
+      "required": [
+        "term",
+        "explanation_ur"
+      ],
+      "title": "GlossaryTerm",
+      "type": "object"
+    },
+    "Highlight": {
+      "additionalProperties": false,
+      "properties": {
+        "at_s": {
+          "minimum": 0,
+          "title": "At S",
+          "type": "number"
+        },
+        "duration_s": {
+          "default": 2.0,
+          "exclusiveMinimum": 0,
+          "title": "Duration S",
+          "type": "number"
+        },
+        "rect": {
+          "$ref": "#/$defs/NormalizedRect"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BilingualText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "zoom": {
+          "default": 1.0,
+          "maximum": 3.0,
+          "minimum": 1.0,
+          "title": "Zoom",
+          "type": "number"
+        }
+      },
+      "required": [
+        "at_s",
+        "rect"
+      ],
+      "title": "Highlight",
+      "type": "object"
+    },
+    "IconName": {
+      "description": "Icon vocabulary the video engine ships. Keep in sync with video/src/icons.",
+      "enum": [
+        "item",
+        "stock",
+        "warehouse",
+        "customer",
+        "supplier",
+        "invoice",
+        "order",
+        "payment",
+        "accounting",
+        "report",
+        "chart",
+        "user",
+        "settings",
+        "automation",
+        "manufacturing",
+        "hr",
+        "check",
+        "warning",
+        "lightbulb",
+        "database",
+        "cloud",
+        "shop",
+        "truck"
+      ],
+      "title": "IconName",
+      "type": "string"
+    },
+    "IntroVisual": {
+      "additionalProperties": false,
+      "properties": {
+        "template": {
+          "const": "intro",
+          "default": "intro",
+          "title": "Template",
+          "type": "string"
+        },
+        "headline": {
+          "$ref": "#/$defs/BilingualText"
+        },
+        "subheadline": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BilingualText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "headline"
+      ],
+      "title": "IntroVisual",
+      "type": "object"
+    },
+    "Metric": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/BilingualText"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "prefix": {
+          "default": "",
+          "title": "Prefix",
+          "type": "string"
+        },
+        "suffix": {
+          "default": "",
+          "title": "Suffix",
+          "type": "string"
+        },
+        "decimals": {
+          "default": 0,
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Decimals",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "title": "Metric",
+      "type": "object"
+    },
+    "Narration": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "description": "Spoken Urdu. Keep official English terms in Latin script.",
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "pronunciations": {
+          "items": {
+            "$ref": "#/$defs/Pronunciation"
+          },
+          "title": "Pronunciations",
+          "type": "array"
+        },
+        "pause_after_s": {
+          "default": 0.4,
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Pause After S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Narration",
+      "type": "object"
+    },
+    "NormalizedRect": {
+      "additionalProperties": false,
+      "description": "Rectangle in 0..1 coordinates of the recorded frame.",
+      "properties": {
+        "x": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        },
+        "w": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "W",
+          "type": "number"
+        },
+        "h": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "H",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "title": "NormalizedRect",
+      "type": "object"
+    },
+    "OutroVisual": {
+      "additionalProperties": false,
+      "properties": {
+        "template": {
+          "const": "outro",
+          "default": "outro",
+          "title": "Template",
+          "type": "string"
+        },
+        "call_to_action": {
+          "$ref": "#/$defs/BilingualText"
+        },
+        "next_lesson_id": {
+          "anyOf": [
+            {
+              "pattern": "^S(?P<season>\\d{2})E(?P<episode>\\d{2})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Lesson Id"
+        },
+        "next_lesson_title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BilingualText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "call_to_action"
+      ],
+      "title": "OutroVisual",
+      "type": "object"
+    },
+    "Pronunciation": {
+      "additionalProperties": false,
+      "description": "How TTS should say an English term, e.g. 'ERPNext' -> 'E R P Next'.",
+      "properties": {
+        "term": {
+          "minLength": 1,
+          "title": "Term",
+          "type": "string"
+        },
+        "say_as": {
+          "minLength": 1,
+          "title": "Say As",
+          "type": "string"
+        }
+      },
+      "required": [
+        "term",
+        "say_as"
+      ],
+      "title": "Pronunciation",
+      "type": "object"
+    },
+    "QuizQuestion": {
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "$ref": "#/$defs/BilingualText"
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/BilingualText"
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "title": "Options",
+          "type": "array"
+        },
+        "correct_index": {
+          "minimum": 0,
+          "title": "Correct Index",
+          "type": "integer"
+        },
+        "explanation": {
+          "minLength": 1,
+          "title": "Explanation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question",
+        "options",
+        "correct_index",
+        "explanation"
+      ],
+      "title": "QuizQuestion",
+      "type": "object"
+    },
+    "QuizVisual": {
+      "additionalProperties": false,
+      "properties": {
+        "template": {
+          "const": "quiz",
+          "default": "quiz",
+          "title": "Template",
+          "type": "string"
+        },
+        "question_index": {
+          "description": "Index into lesson.quiz",
+          "minimum": 0,
+          "title": "Question Index",
+          "type": "integer"
+        },
+        "reveal_answer": {
+          "default": true,
+          "title": "Reveal Answer",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "question_index"
+      ],
+      "title": "QuizVisual",
+      "type": "object"
+    },
+    "Scene": {
+      "additionalProperties": false,
+      "properties": {
+        "scene_id": {
+          "pattern": "^[a-z0-9][a-z0-9_\\-]{0,63}$",
+          "title": "Scene Id",
+          "type": "string"
+        },
+        "chapter_title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BilingualText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set on the first scene of a YouTube chapter."
+        },
+        "narration": {
+          "$ref": "#/$defs/Narration"
+        },
+        "visual": {
+          "discriminator": {
+            "mapping": {
+              "bullet_list": "#/$defs/BulletListVisual",
+              "business_example": "#/$defs/BusinessExampleVisual",
+              "chapter": "#/$defs/ChapterVisual",
+              "code_explanation": "#/$defs/CodeVisual",
+              "comparison": "#/$defs/ComparisonVisual",
+              "dashboard": "#/$defs/DashboardVisual",
+              "diagram": "#/$defs/DiagramVisual",
+              "intro": "#/$defs/IntroVisual",
+              "outro": "#/$defs/OutroVisual",
+              "quiz": "#/$defs/QuizVisual",
+              "screen_recording": "#/$defs/ScreenRecordingVisual",
+              "summary": "#/$defs/SummaryVisual",
+              "title": "#/$defs/TitleVisual",
+              "workflow": "#/$defs/WorkflowVisual"
+            },
+            "propertyName": "template"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/IntroVisual"
+            },
+            {
+              "$ref": "#/$defs/ChapterVisual"
+            },
+            {
+              "$ref": "#/$defs/TitleVisual"
+            },
+            {
+              "$ref": "#/$defs/BulletListVisual"
+            },
+            {
+              "$ref": "#/$defs/ComparisonVisual"
+            },
+            {
+              "$ref": "#/$defs/WorkflowVisual"
+            },
+            {
+              "$ref": "#/$defs/DiagramVisual"
+            },
+            {
+              "$ref": "#/$defs/BusinessExampleVisual"
+            },
+            {
+              "$ref": "#/$defs/DashboardVisual"
+            },
+            {
+              "$ref": "#/$defs/ScreenRecordingVisual"
+            },
+            {
+              "$ref": "#/$defs/CodeVisual"
+            },
+            {
+              "$ref": "#/$defs/QuizVisual"
+            },
+            {
+              "$ref": "#/$defs/SummaryVisual"
+            },
+            {
+              "$ref": "#/$defs/OutroVisual"
+            }
+          ],
+          "title": "Visual"
+        },
+        "claims": {
+          "items": {
+            "$ref": "#/$defs/Claim"
+          },
+          "title": "Claims",
+          "type": "array"
+        },
+        "min_duration_s": {
+          "default": 4.0,
+          "maximum": 120,
+          "minimum": 1,
+          "title": "Min Duration S",
+          "type": "number"
+        },
+        "transition_in": {
+          "$ref": "#/$defs/Transition",
+          "default": "fade"
+        }
+      },
+      "required": [
+        "scene_id",
+        "narration",
+        "visual"
+      ],
+      "title": "Scene",
+      "type": "object"
+    },
+    "ScreenRecordingVisual": {
+      "additionalProperties": false,
+      "properties": {
+        "template": {
+          "const": "screen_recording",
+          "default": "screen_recording",
+          "title": "Template",
+          "type": "string"
+        },
+        "heading": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BilingualText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "recording_id": {
+          "description": "Demo script id under demos/ (Phase 8).",
+          "pattern": "^[a-z0-9][a-z0-9_\\-]{0,63}$",
+          "title": "Recording Id",
+          "type": "string"
+        },
+        "highlights": {
+          "items": {
+            "$ref": "#/$defs/Highlight"
+          },
+          "title": "Highlights",
+          "type": "array"
+        }
+      },
+      "required": [
+        "recording_id"
+      ],
+      "title": "ScreenRecordingVisual",
+      "type": "object"
+    },
+    "SourceReference": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_\\-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "retrieved_on": {
+          "format": "date",
+          "title": "Retrieved On",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "url",
+        "title",
+        "retrieved_on"
+      ],
+      "title": "SourceReference",
+      "type": "object"
+    },
+    "SummaryVisual": {
+      "additionalProperties": false,
+      "properties": {
+        "template": {
+          "const": "summary",
+          "default": "summary",
+          "title": "Template",
+          "type": "string"
+        },
+        "heading": {
+          "$ref": "#/$defs/BilingualText"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/BilingualText"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Points",
+          "type": "array"
+        }
+      },
+      "required": [
+        "heading",
+        "points"
+      ],
+      "title": "SummaryVisual",
+      "type": "object"
+    },
+    "TitleVisual": {
+      "additionalProperties": false,
+      "properties": {
+        "template": {
+          "const": "title",
+          "default": "title",
+          "title": "Template",
+          "type": "string"
+        },
+        "title": {
+          "$ref": "#/$defs/BilingualText"
+        },
+        "subtitle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BilingualText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "TitleVisual",
+      "type": "object"
+    },
+    "Transition": {
+      "enum": [
+        "none",
+        "fade",
+        "slide_left",
+        "slide_up",
+        "scale",
+        "wipe"
+      ],
+      "title": "Transition",
+      "type": "string"
+    },
+    "WorkflowStep": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_\\-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "$ref": "#/$defs/BilingualText"
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IconName"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "doctype": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Official ERPNext DocType name, e.g. 'Sales Order'.",
+          "title": "Doctype"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "title": "WorkflowStep",
+      "type": "object"
+    },
+    "WorkflowVisual": {
+      "additionalProperties": false,
+      "properties": {
+        "template": {
+          "const": "workflow",
+          "default": "workflow",
+          "title": "Template",
+          "type": "string"
+        },
+        "heading": {
+          "$ref": "#/$defs/BilingualText"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/WorkflowStep"
+          },
+          "maxItems": 8,
+          "minItems": 2,
+          "title": "Steps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "heading",
+        "steps"
+      ],
+      "title": "WorkflowVisual",
+      "type": "object"
+    },
+    "YouTubeMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 5000,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "tags": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "category_id": {
+          "default": "27",
+          "title": "Category Id",
+          "type": "string"
+        },
+        "default_language": {
+          "default": "ur",
+          "title": "Default Language",
+          "type": "string"
+        },
+        "privacy_status": {
+          "default": "private",
+          "enum": [
+            "private",
+            "unlisted"
+          ],
+          "title": "Privacy Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "description"
+      ],
+      "title": "YouTubeMetadata",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "lesson_id": {
+      "pattern": "^S(?P<season>\\d{2})E(?P<episode>\\d{2})$",
+      "title": "Lesson Id",
+      "type": "string"
+    },
+    "title": {
+      "$ref": "#/$defs/BilingualText"
+    },
+    "language": {
+      "const": "ur",
+      "default": "ur",
+      "title": "Language",
+      "type": "string"
+    },
+    "difficulty": {
+      "$ref": "#/$defs/Difficulty",
+      "default": "beginner"
+    },
+    "duration_target_s": {
+      "maximum": 1800,
+      "minimum": 60,
+      "title": "Duration Target S",
+      "type": "integer"
+    },
+    "summary": {
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+    },
+    "business_context": {
+      "default": "Al-Madina Auto Parts",
+      "minLength": 1,
+      "title": "Business Context",
+      "type": "string"
+    },
+    "learning_objectives": {
+      "items": {
+        "$ref": "#/$defs/BilingualText"
+      },
+      "maxItems": 8,
+      "minItems": 1,
+      "title": "Learning Objectives",
+      "type": "array"
+    },
+    "prerequisites": {
+      "items": {
+        "pattern": "^S(?P<season>\\d{2})E(?P<episode>\\d{2})$",
+        "type": "string"
+      },
+      "title": "Prerequisites",
+      "type": "array"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/SourceReference"
+      },
+      "minItems": 1,
+      "title": "Sources",
+      "type": "array"
+    },
+    "glossary": {
+      "items": {
+        "$ref": "#/$defs/GlossaryTerm"
+      },
+      "title": "Glossary",
+      "type": "array"
+    },
+    "scenes": {
+      "items": {
+        "$ref": "#/$defs/Scene"
+      },
+      "maxItems": 80,
+      "minItems": 3,
+      "title": "Scenes",
+      "type": "array"
+    },
+    "quiz": {
+      "items": {
+        "$ref": "#/$defs/QuizQuestion"
+      },
+      "maxItems": 10,
+      "title": "Quiz",
+      "type": "array"
+    },
+    "youtube": {
+      "$ref": "#/$defs/YouTubeMetadata"
+    }
+  },
+  "required": [
+    "lesson_id",
+    "title",
+    "duration_target_s",
+    "summary",
+    "learning_objectives",
+    "sources",
+    "scenes",
+    "youtube"
+  ],
+  "title": "Lesson",
+  "type": "object"
+}

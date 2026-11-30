@@ -1,0 +1,31 @@
+{
+  "name": "@webpenter/erpnext-urdu-video",
+  "private": true,
+  "version": "0.1.0",
+  "description": "WebPenter ERPNext Urdu course - Remotion video engine",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "studio": "remotion studio",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "gen:types": "json2ts -i ../schemas/render-props.schema.json -o src/generated/render-props.ts --bannerComment \"/* AUTO-GENERATED from schemas/render-props.schema.json by 'npm run gen:types'. Do not edit. */\" --additionalProperties false --maxItems -1",
+    "still:brand": "remotion still src/index.ts BrandBoard out/brand-board.png",
+    "render:opener": "remotion render src/index.ts SeriesOpener out/series-opener.mp4 --codec=h264 --crf=18"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.548",
+    "@remotion/google-fonts": "4.0.548",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.548"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "json-schema-to-typescript": "15.0.4",
+    "typescript": "5.9.3"
+  }
+}

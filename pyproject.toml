@@ -1,0 +1,54 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "erpnext-urdu-video-factory"
+version = "0.1.0"
+description = "WebPenter's pipeline that turns official ERPNext documentation into professional Urdu video lessons."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Proprietary - WebPenter" }
+authors = [{ name = "WebPenter" }]
+dependencies = [
+  "pydantic>=2.9,<3",
+  "pydantic-settings>=2.6,<3",
+  "typer>=0.12,<1",
+  "pyyaml>=6.0,<7",
+]
+
+[project.optional-dependencies]
+# Installed only by the workflows/phases that need them, keeping the core light.
+ai = ["anthropic>=0.75", "requests>=2.32", "beautifulsoup4>=4.12"]   # Phase 5
+storage = ["boto3>=1.35"]                                             # Phase 7 (R2 is S3-compatible)
+publish = ["google-api-python-client>=2.150", "google-auth-oauthlib>=1.2"]  # Phase 9
+demo = ["playwright>=1.48"]                                           # Phase 8
+dev = ["pytest>=8.3", "ruff>=0.7", "mypy>=1.13", "types-PyYAML"]
+
+[project.scripts]
+evf = "evf.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/evf"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # Urdu text legitimately contains "ambiguous" Unicode
+
+[tool.ruff.lint.per-file-ignores]
+"tests/conftest.py" = ["E501"]  # fixture data with long Urdu strings
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src/evf"]

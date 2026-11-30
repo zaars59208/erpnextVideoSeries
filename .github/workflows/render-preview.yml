@@ -1,0 +1,100 @@
+# Renders the brand assets in the cloud and checks them.
+# Output: an artifact with the brand board PNG, opener MP4, contact sheet and QA report.
+name: Render brand preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "video/**"
+      - ".github/workflows/render-preview.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04   # 4 vCPU / 16 GB on public & private repos (standard runner)
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install ffmpeg (QA + contact sheet)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+
+      - name: Install pipeline
+        run: pip install -e .
+
+      - name: Install video engine
+        working-directory: video
+        run: npm ci
+
+      - name: Cache Remotion's Chrome Headless Shell
+        uses: actions/cache@v4
+        with:
+          path: video/node_modules/.remotion
+          key: remotion-browser-${{ runner.os }}-${{ hashFiles('video/package-lock.json') }}
+
+      - name: Ensure browser
+        working-directory: video
+        run: npx remotion browser ensure
+
+      - name: Render brand board (still)
+        working-directory: video
+        run: npm run still:brand
+
+      - name: Render series opener (MP4)
+        working-directory: video
+        run: npm run render:opener
+
+      - name: QA - technical checks
+        run: |
+          evf qa-video video/out/series-opener.mp4 --duration 7 --no-require-audio \
+            --report video/out/qa-report.json
+
+      - name: QA - contact sheet (1 frame per second)
+        run: |
+          ffmpeg -v error -i video/out/series-opener.mp4 \
+            -vf "fps=1,scale=480:-1,tile=4x2:padding=8:color=0x0A1024" \
+            -frames:v 1 video/out/contact-sheet.jpg
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "### Brand preview"
+            echo ""
+            echo "Download the **brand-preview** artifact below to review."
+            echo ""
+            echo '```json'
+            cat video/out/qa-report.json 2>/dev/null || echo '{"error": "no QA report"}'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: brand-preview-${{ github.sha }}
+          path: |
+            video/out/*.png
+            video/out/*.mp4
+            video/out/*.jpg
+            video/out/qa-report.json
+          retention-days: 14
+          if-no-files-found: warn
