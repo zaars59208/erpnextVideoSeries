@@ -29,17 +29,40 @@ Runs when the video engine, the fixtures or the timing code change on `main`, or
 
 **To review:** open the run, scroll to **Artifacts**, download, and unzip.
 
+### `Render lesson` (`.github/workflows/render-video.yml`)
+Renders one lesson to the final 1080p30 MP4. Start it from **Actions → Render lesson → Run workflow**.
+Inputs: the lesson id, the number of parallel chunks, whether to burn in subtitles, and an
+"unapproved preview" switch. A change to the workflow file itself re-renders S02E01 as a self-test.
+
+1. **plan:** `evf render-plan` refuses lessons that are not `script_approved` in `course.yaml` or that
+   have any validation issue. It then writes the render props, `chapters.txt` and the chunk matrix.
+2. **render:** each chunk runner renders its frame range (`remotion render --frames=a-b`) in parallel.
+3. **assemble:** `evf assemble` joins the chunks without re-encoding, then `evf qa-video` checks the
+   spec and the **exact frame count**, and `evf qa-stills` builds per-scene stills and a contact sheet.
+4. Artifact `lesson-<ID>-<sha>` (kept 30 days): `final.mp4`, `chapters.txt`, `qa.json`,
+   `manifest.json` (sha256), the per-chunk timings and the stills.
+
+Until Phase 6 adds narration, renders are silent and QA runs with `--no-require-audio`.
+
 ## Workflows added in later phases
 
-`generate-lesson.yml` (5) · `generate-audio.yml` (6) · `render-video.yml` (4) ·
+`generate-lesson.yml` (5) · `generate-audio.yml` (6) ·
 `record-demo.yml` (8) · `publish-youtube.yml` (9). Each is manual (`workflow_dispatch`) with
 explicit inputs. Publishing runs in a protected `production` environment that needs your approval.
 
 ## Runner sizing
 
-The standard `ubuntu-24.04` runner is used for everything so far. Rendering time per episode will
-be measured in Phase 4. Only then will we decide whether a larger (paid) runner or chunked rendering
-is worth it.
+Everything runs on the standard `ubuntu-24.04` runner (4 vCPU, 16 GB), which is free for public
+repositories. Measured in Phase 4:
+
+| What | Result |
+|---|---|
+| Single-runner render (scene gallery, 2:30) | ~10 min (~4× real time) |
+| S02E01 (5:49) as 4 parallel chunks | 3.5–6 min per chunk, ~9 min from start to finish (including queueing) |
+
+Chunking divides the waiting time, but not the total runner minutes. On a private repository every
+chunk counts against the monthly Actions minutes, so a ~6-minute lesson costs about 25 runner-minutes.
+A larger paid runner is not needed.
 
 ## Conventions
 

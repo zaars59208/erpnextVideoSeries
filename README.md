@@ -21,9 +21,9 @@ the results in Cloudflare R2 and prepares YouTube uploads that need human approv
 |---|---|---|
 | 1 | Architecture, repo structure, lesson schema, timeline engine, brand system, CI | **Done** |
 | 2 | Professional Remotion template (all scene components) | **Done** |
-| 3 | Hand-written sample lesson S02E01 (Al-Madina Auto Parts) | **Script ready for your review** |
-| 4 | Render the sample in GitHub Actions + QA | Next |
-| 5 | Doc extraction + Claude Urdu script generation | Planned |
+| 3 | Hand-written sample lesson S02E01 (Al-Madina Auto Parts) | **Done** (approved) |
+| 4 | Render the sample in GitHub Actions + QA | **Done** |
+| 5 | Doc extraction + Claude Urdu script generation | Next |
 | 6 | Narration (Azure TTS / own voice) + subtitles | Planned |
 | 7 | Cloudflare R2 storage | Planned |
 | 8 | Real ERPNext demo recordings (Playwright) | Planned |
