@@ -1,4 +1,5 @@
 import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
+import { loadFont as loadMono } from "@remotion/google-fonts/JetBrainsMono";
 import { loadFont as loadNastaliq } from "@remotion/google-fonts/NotoNastaliqUrdu";
 
 /**
@@ -16,3 +17,5 @@ export const nastaliq = loadNastaliq("normal", {
   weights: ["400", "500", "600", "700"],
   subsets: ["arabic", "latin"],
 });
+
+export const mono = loadMono("normal", { weights: ["400", "600"], subsets: ["latin"] });

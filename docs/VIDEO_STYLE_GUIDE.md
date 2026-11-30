@@ -61,11 +61,40 @@ progress and key emphasis.
 | One focal motion at a time | Never animate more than one major element at once |
 | Transitions | Fade, slide, scale or wipe from the `Transition` enum. No spins, flips or 3D cubes. |
 
-## 6. Scene vocabulary *(components arrive in Phase 2)*
+## 6. Scene vocabulary
 
-Intro · Chapter · Title · BulletList · Comparison · Workflow · Diagram · BusinessExample ·
-Dashboard · ScreenRecording · CodeExplanation · Quiz · Summary · Outro, plus overlays: LowerThird,
-SubtitleOverlay, ProgressIndicator, AnimatedArrow, AnimatedIcon.
+One component per lesson template (`video/src/scenes/`). The scene gallery
+(`content/fixtures/scene-gallery.json`) shows all of them, and the **Render preview** workflow renders it.
+
+| Template | Component | What it does |
+|---|---|---|
+| `intro` | IntroScene | Season/episode label, bilingual headline, learning-objective chips |
+| `chapter` | ChapterScene | Oversized outlined chapter number, light streak, bilingual title |
+| `title` | TitleScene | One key statement |
+| `bullet_list` | BulletListScene | Points appear as they are spoken; the current point is highlighted |
+| `comparison` | ComparisonScene | Two toned columns (negative/neutral/positive) with a VS badge |
+| `workflow` | WorkflowScene | Numbered steps joined by self-drawing arrows, with DocType labels |
+| `diagram` | DiagramScene | Hub, hierarchy or grid layout with animated connectors |
+| `business_example` | BusinessExampleScene | Al-Madina card with an **Example** tag and counting data points |
+| `dashboard` | DashboardScene | Metric counters and an animated bar, line or donut chart |
+| `screen_recording` | ScreenRecordingScene | Browser frame, timed highlight boxes, smooth zoom (clearly labelled placeholder until Phase 8) |
+| `code_explanation` | CodeScene | Editor window, lines appear one by one, explained lines highlighted |
+| `quiz` | QuizScene | Countdown ring, A-D options, answer reveal and explanation |
+| `summary` | SummaryScene | Checklist with check marks that draw themselves |
+| `outro` | OutroScene | Call to action, next-lesson card, WebPenter credit, trademark notice |
+
+Overlays (`video/src/overlays/`) are drawn on every lesson:
+- **Header:** episode badge, lesson title and the WebPenter corner mark. Hidden on intro, chapter and outro.
+- **ProgressIndicator:** the progress bar, with chapter ticks and the current chapter's name.
+- **LowerThird:** introduces each glossary term the first time it is spoken.
+- **SubtitleOverlay:** burned-in Urdu subtitles, only when `burn_subtitles` is on.
+
+**Reading direction.** Sequences flow **right to left**, following Urdu reading order:
+workflow steps, comparison columns (the right column is read first), diagram children, and grids.
+Code, numbers and English terms stay left-to-right inside their own isolated runs.
+
+**Timing.** Items appear while they are being talked about. `useReveal()` spreads reveals across
+each scene's speech window, so when real narration is longer, the animation slows to match.
 
 ## 7. Audio
 

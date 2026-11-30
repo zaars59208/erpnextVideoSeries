@@ -1,13 +1,23 @@
-# Renders the brand assets in the cloud and checks them.
-# Output: an artifact with the brand board PNG, opener MP4, contact sheet and QA report.
-name: Render brand preview
+# Renders the design system in the cloud and checks it:
+#   - BrandBoard still + SeriesOpener (brand assets)
+#   - the Scene Gallery lesson (every scene template, burned-in Urdu subtitles)
+# Output artifact: videos, per-scene stills, contact sheets and QA reports.
+name: Render preview
 
 on:
   workflow_dispatch:
+    inputs:
+      gallery:
+        description: "Render the full scene gallery (about 2.5 minutes of video)"
+        type: boolean
+        default: true
   push:
     branches: [main]
     paths:
       - "video/**"
+      - "content/fixtures/**"
+      - "src/evf/timeline.py"
+      - "src/evf/subtitles/**"
       - ".github/workflows/render-preview.yml"
 
 permissions:
@@ -19,8 +29,10 @@ concurrency:
 
 jobs:
   render:
-    runs-on: ubuntu-24.04   # 4 vCPU / 16 GB on public & private repos (standard runner)
-    timeout-minutes: 30
+    runs-on: ubuntu-24.04   # standard runner: 4 vCPU / 16 GB
+    timeout-minutes: 45
+    env:
+      GALLERY: ${{ github.event_name == 'push' || inputs.gallery }}
     steps:
       - uses: actions/checkout@v5
 
@@ -35,7 +47,7 @@ jobs:
           python-version: "3.12"
           cache: pip
 
-      - name: Install ffmpeg (QA + contact sheet)
+      - name: Install ffmpeg (QA, stills, contact sheets)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
 
       - name: Install pipeline
@@ -55,46 +67,78 @@ jobs:
         working-directory: video
         run: npx remotion browser ensure
 
+      # ---------------------------------------------------------------- brand
       - name: Render brand board (still)
         working-directory: video
         run: npm run still:brand
 
-      - name: Render series opener (MP4)
+      - name: Render series opener
         working-directory: video
         run: npm run render:opener
 
-      - name: QA - technical checks
+      - name: QA - series opener
         run: |
+          mkdir -p video/out/qa
           evf qa-video video/out/series-opener.mp4 --duration 7 --no-require-audio \
-            --report video/out/qa-report.json
+            --report video/out/qa/series-opener.json
 
-      - name: QA - contact sheet (1 frame per second)
+      # -------------------------------------------------------------- gallery
+      - name: Build gallery render props (with burned-in subtitles)
+        if: env.GALLERY == 'true'
+        run: |
+          evf timeline content/fixtures/scene-gallery.json \
+            --out video/out/scene-gallery.props.json --burn-subtitles
+
+      - name: Render scene gallery
+        if: env.GALLERY == 'true'
+        working-directory: video
+        run: |
+          start=$(date +%s)
+          npx remotion render src/index.ts Lesson out/scene-gallery.mp4 \
+            --props=out/scene-gallery.props.json --codec=h264 --crf=20
+          echo "RENDER_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+
+      - name: QA - scene gallery
+        if: env.GALLERY == 'true'
+        run: |
+          evf qa-video video/out/scene-gallery.mp4 --props video/out/scene-gallery.props.json \
+            --no-require-audio --report video/out/qa/scene-gallery.json
+          evf qa-stills video/out/scene-gallery.mp4 video/out/scene-gallery.props.json \
+            --out video/out/stills
+
+      - name: QA - opener contact sheet
         run: |
           ffmpeg -v error -i video/out/series-opener.mp4 \
             -vf "fps=1,scale=480:-1,tile=4x2:padding=8:color=0x0A1024" \
-            -frames:v 1 video/out/contact-sheet.jpg
+            -frames:v 1 video/out/opener-contact-sheet.jpg
 
       - name: Job summary
         if: always()
         run: |
           {
-            echo "### Brand preview"
+            echo "### Render preview"
             echo ""
-            echo "Download the **brand-preview** artifact below to review."
-            echo ""
-            echo '```json'
-            cat video/out/qa-report.json 2>/dev/null || echo '{"error": "no QA report"}'
-            echo '```'
+            echo "Download the **render-preview** artifact below."
+            [ -n "${RENDER_SECONDS:-}" ] && echo "" && echo "Scene gallery render time: **${RENDER_SECONDS}s**"
+            for f in video/out/qa/*.json; do
+              [ -f "$f" ] || continue
+              echo ""
+              echo "**$(basename "$f")**"
+              echo '```json'
+              cat "$f"
+              echo '```'
+            done
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: brand-preview-${{ github.sha }}
+          name: render-preview-${{ github.sha }}
           path: |
             video/out/*.png
             video/out/*.mp4
             video/out/*.jpg
-            video/out/qa-report.json
+            video/out/qa/
+            video/out/stills/
           retention-days: 14
           if-no-files-found: warn

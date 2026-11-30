@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -8,6 +7,7 @@ from typing import Any
 import pytest
 
 from evf.qa.probe import VideoSpec, check_video, evaluate
+from tests.markers import requires_ffmpeg_in_ci
 
 
 def _probe(**overrides: Any) -> dict[str, Any]:
@@ -71,7 +71,7 @@ def test_missing_file(tmp_path: Path) -> None:
     assert check_video(tmp_path / "nope.mp4", VideoSpec()).failures == ["file does not exist"]
 
 
-@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
+@requires_ffmpeg_in_ci
 def test_real_ffprobe_on_generated_clip(tmp_path: Path) -> None:
     """Integration: a 1-second, 320x180 test clip (tiny; not a production render)."""
     clip = tmp_path / "clip.mp4"

@@ -46,7 +46,7 @@ export const gradients = {
 export const fonts = {
   latin: "Inter",
   urdu: "Noto Nastaliq Urdu",
-  mono: "JetBrains Mono, ui-monospace, monospace",
+  mono: "\"JetBrains Mono\", ui-monospace, monospace",
 } as const;
 
 /** Type scale in px at 1920x1080. Urdu sizes are tuned for Nastaliq's smaller x-height. */

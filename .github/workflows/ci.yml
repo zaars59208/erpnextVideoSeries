@@ -34,6 +34,8 @@ jobs:
       - run: pytest
       - name: Course catalogue is valid
         run: evf course
+      - name: Scene gallery fixture is valid
+        run: evf validate content/fixtures/*.json
       - name: Committed lessons are valid
         run: |
           shopt -s nullglob

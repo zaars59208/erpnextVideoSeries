@@ -207,19 +207,32 @@ export type Fps = number;
 export type Width = number;
 export type Height = number;
 export type TotalFrames = number;
+/**
+ * Series opener before the first scene.
+ */
+export type OpenerFrames = number;
 export type SceneId1 = string;
 export type StartFrame = number;
 export type DurationFrames = number;
 export type AudioFile = string | null;
 /**
- * Offset inside the scene.
+ * Speech starts at this offset in the scene.
  */
 export type AudioStartFrame = number;
+/**
+ * Measured (audio) or estimated speech length.
+ */
+export type SpeechFrames = number;
 export type TimingSource = string;
 export type Scenes1 = TimelineScene[];
 export type StartS = number;
 export type Title2 = string;
 export type Chapters = Chapter[];
+export type StartFrame1 = number;
+export type EndFrame = number;
+export type Text2 = string;
+export type Subtitles = SubtitleCue[];
+export type BurnSubtitles = boolean;
 
 /**
  * Exactly what the Remotion ``Lesson`` composition receives.
@@ -227,22 +240,25 @@ export type Chapters = Chapter[];
 export interface RenderProps {
   lesson: Lesson;
   timeline: Timeline;
+  subtitles: Subtitles;
+  burn_subtitles: BurnSubtitles;
+  recordings: Recordings;
 }
 export interface Lesson {
-  schema_version?: SchemaVersion;
+  schema_version: SchemaVersion;
   lesson_id: LessonId;
   title: BilingualText;
-  language?: Language;
-  difficulty?: Difficulty;
+  language: Language;
+  difficulty: Difficulty;
   duration_target_s: DurationTargetS;
   summary: Summary;
-  business_context?: BusinessContext;
+  business_context: BusinessContext;
   learning_objectives: LearningObjectives;
-  prerequisites?: Prerequisites;
+  prerequisites: Prerequisites;
   sources: Sources;
-  glossary?: Glossary;
+  glossary: Glossary;
   scenes: Scenes;
-  quiz?: Quiz;
+  quiz: Quiz;
   youtube: YouTubeMetadata;
 }
 /**
@@ -250,7 +266,7 @@ export interface Lesson {
  */
 export interface BilingualText {
   ur: Ur;
-  en?: En;
+  en: En;
 }
 export interface SourceReference {
   id: Id;
@@ -267,17 +283,17 @@ export interface Scene {
   /**
    * Set on the first scene of a YouTube chapter.
    */
-  chapter_title?: BilingualText | null;
+  chapter_title: BilingualText | null;
   narration: Narration;
   visual: Visual;
-  claims?: Claims;
-  min_duration_s?: MinDurationS;
-  transition_in?: Transition;
+  claims: Claims;
+  min_duration_s: MinDurationS;
+  transition_in: Transition;
 }
 export interface Narration {
   text: Text;
-  pronunciations?: Pronunciations;
-  pause_after_s?: PauseAfterS;
+  pronunciations: Pronunciations;
+  pause_after_s: PauseAfterS;
 }
 /**
  * How TTS should say an English term, e.g. 'ERPNext' -> 'E R P Next'.
@@ -287,31 +303,31 @@ export interface Pronunciation {
   say_as: SayAs;
 }
 export interface IntroVisual {
-  template?: Template;
+  template: Template;
   headline: BilingualText;
-  subheadline?: BilingualText | null;
+  subheadline: BilingualText | null;
 }
 export interface ChapterVisual {
-  template?: Template1;
+  template: Template1;
   chapter_number: ChapterNumber;
   title: BilingualText;
 }
 export interface TitleVisual {
-  template?: Template2;
+  template: Template2;
   title: BilingualText;
-  subtitle?: BilingualText | null;
+  subtitle: BilingualText | null;
 }
 export interface BulletListVisual {
-  template?: Template3;
+  template: Template3;
   heading: BilingualText;
   bullets: Bullets;
 }
 export interface BulletItem {
   text: BilingualText;
-  icon?: IconName | null;
+  icon: IconName | null;
 }
 export interface ComparisonVisual {
-  template?: Template4;
+  template: Template4;
   heading: BilingualText;
   left: ComparisonColumn;
   right: ComparisonColumn;
@@ -319,63 +335,63 @@ export interface ComparisonVisual {
 export interface ComparisonColumn {
   title: BilingualText;
   points: Points;
-  tone?: Tone;
+  tone: Tone;
 }
 export interface WorkflowVisual {
-  template?: Template5;
+  template: Template5;
   heading: BilingualText;
   steps: Steps;
 }
 export interface WorkflowStep {
   id: Id1;
   label: BilingualText;
-  icon?: IconName | null;
-  doctype?: Doctype;
+  icon: IconName | null;
+  doctype: Doctype;
 }
 export interface DiagramVisual {
-  template?: Template6;
+  template: Template6;
   heading: BilingualText;
-  layout?: Layout;
+  layout: Layout;
   nodes: Nodes;
-  edges?: Edges;
+  edges: Edges;
 }
 export interface DiagramNode {
   id: Id2;
   label: BilingualText;
-  icon?: IconName | null;
+  icon: IconName | null;
 }
 export interface DiagramEdge {
   source: Source;
   target: Target;
-  label?: BilingualText | null;
+  label: BilingualText | null;
 }
 export interface BusinessExampleVisual {
-  template?: Template7;
+  template: Template7;
   heading: BilingualText;
-  business?: Business;
+  business: Business;
   scenario: Scenario;
-  data_points?: DataPoints;
+  data_points: DataPoints;
 }
 export interface DataPoint {
   label: BilingualText;
   value: Value;
 }
 export interface DashboardVisual {
-  template?: Template8;
+  template: Template8;
   heading: BilingualText;
-  metrics?: Metrics;
-  chart?: Chart | null;
+  metrics: Metrics;
+  chart: Chart | null;
 }
 export interface Metric {
   label: BilingualText;
   value: Value1;
-  prefix?: Prefix;
-  suffix?: Suffix;
-  decimals?: Decimals;
+  prefix: Prefix;
+  suffix: Suffix;
+  decimals: Decimals;
 }
 export interface Chart {
   kind: Kind;
-  title?: BilingualText | null;
+  title: BilingualText | null;
   points: Points1;
 }
 export interface ChartSeriesPoint {
@@ -383,17 +399,17 @@ export interface ChartSeriesPoint {
   value: Value2;
 }
 export interface ScreenRecordingVisual {
-  template?: Template9;
-  heading?: BilingualText | null;
+  template: Template9;
+  heading: BilingualText | null;
   recording_id: RecordingId;
-  highlights?: Highlights;
+  highlights: Highlights;
 }
 export interface Highlight {
   at_s: AtS;
-  duration_s?: DurationS;
+  duration_s: DurationS;
   rect: NormalizedRect;
-  label?: BilingualText | null;
-  zoom?: Zoom;
+  label: BilingualText | null;
+  zoom: Zoom;
 }
 /**
  * Rectangle in 0..1 coordinates of the recorded frame.
@@ -405,32 +421,32 @@ export interface NormalizedRect {
   h: H;
 }
 export interface CodeVisual {
-  template?: Template10;
+  template: Template10;
   heading: BilingualText;
   language: Language1;
   code: Code;
-  highlight_lines?: HighlightLines;
+  highlight_lines: HighlightLines;
 }
 export interface QuizVisual {
-  template?: Template11;
+  template: Template11;
   question_index: QuestionIndex;
-  reveal_answer?: RevealAnswer;
+  reveal_answer: RevealAnswer;
 }
 export interface SummaryVisual {
-  template?: Template12;
+  template: Template12;
   heading: BilingualText;
   points: Points2;
 }
 export interface OutroVisual {
-  template?: Template13;
+  template: Template13;
   call_to_action: BilingualText;
-  next_lesson_id?: NextLessonId;
-  next_lesson_title?: BilingualText | null;
+  next_lesson_id: NextLessonId;
+  next_lesson_title: BilingualText | null;
 }
 export interface Claim {
   text: Text1;
   kind: ClaimKind;
-  source_ids?: SourceIds;
+  source_ids: SourceIds;
 }
 export interface QuizQuestion {
   question: BilingualText;
@@ -441,16 +457,17 @@ export interface QuizQuestion {
 export interface YouTubeMetadata {
   title: Title1;
   description: Description;
-  tags?: Tags;
-  category_id?: CategoryId;
-  default_language?: DefaultLanguage;
-  privacy_status?: PrivacyStatus;
+  tags: Tags;
+  category_id: CategoryId;
+  default_language: DefaultLanguage;
+  privacy_status: PrivacyStatus;
 }
 export interface Timeline {
   fps: Fps;
   width: Width;
   height: Height;
   total_frames: TotalFrames;
+  opener_frames: OpenerFrames;
   scenes: Scenes1;
   chapters: Chapters;
 }
@@ -458,11 +475,27 @@ export interface TimelineScene {
   scene_id: SceneId1;
   start_frame: StartFrame;
   duration_frames: DurationFrames;
-  audio_file?: AudioFile;
-  audio_start_frame?: AudioStartFrame;
+  audio_file: AudioFile;
+  audio_start_frame: AudioStartFrame;
+  speech_frames: SpeechFrames;
   timing_source: TimingSource;
 }
 export interface Chapter {
   start_s: StartS;
   title: Title2;
+}
+export interface SubtitleCue {
+  start_frame: StartFrame1;
+  end_frame: EndFrame;
+  text: Text2;
+}
+/**
+ * recording_id -> file under video/public/recordings/ (Phase 8).
+ */
+export interface Recordings {
+  /**
+   * This interface was referenced by `Recordings`'s JSON-Schema definition
+   * via the `patternProperty` "^[a-z0-9][a-z0-9_\-]{0,63}$".
+   */
+  [k: string]: string;
 }

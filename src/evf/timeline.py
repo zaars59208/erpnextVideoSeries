@@ -21,6 +21,7 @@ from evf.schemas.lesson import Lesson
 from evf.text.urdu import estimate_speech_seconds
 
 LEAD_IN_S = 0.35  # breathing room before narration starts in each scene
+OPENER_S = 7.0  # video/src/compositions/SeriesOpener.tsx (SERIES_OPENER_FRAMES / fps)
 
 
 class AudioSource(StrEnum):
@@ -44,7 +45,10 @@ class TimelineScene(StrictModel):
     start_frame: int = Field(ge=0)
     duration_frames: int = Field(gt=0)
     audio_file: str | None = None
-    audio_start_frame: int = Field(0, ge=0, description="Offset inside the scene.")
+    audio_start_frame: int = Field(
+        0, ge=0, description="Speech starts at this offset in the scene."
+    )
+    speech_frames: int = Field(gt=0, description="Measured (audio) or estimated speech length.")
     timing_source: str  # "audio" | "estimate" | "minimum"
 
 
@@ -58,6 +62,7 @@ class Timeline(StrictModel):
     width: int
     height: int
     total_frames: int
+    opener_frames: int = Field(ge=0, description="Series opener before the first scene.")
     scenes: list[TimelineScene]
     chapters: list[Chapter]
 
@@ -66,11 +71,23 @@ class Timeline(StrictModel):
         return self.total_frames / self.fps
 
 
+class SubtitleCue(StrictModel):
+    start_frame: int = Field(ge=0)
+    end_frame: int = Field(gt=0)
+    text: str
+
+
 class RenderProps(StrictModel):
     """Exactly what the Remotion ``Lesson`` composition receives."""
 
     lesson: Lesson
     timeline: Timeline
+    subtitles: list[SubtitleCue] = Field(default_factory=list)
+    burn_subtitles: bool = False
+    recordings: dict[Identifier, str] = Field(
+        default_factory=dict,
+        description="recording_id -> file under video/public/recordings/ (Phase 8).",
+    )
 
 
 def _frames(seconds: float, fps: int) -> int:
@@ -84,25 +101,24 @@ def build_timeline(
     width: int = 1920,
     height: int = 1080,
     audio: AudioManifest | None = None,
+    opener_s: float = OPENER_S,
 ) -> Timeline:
     if audio is not None and audio.lesson_id != lesson.lesson_id:
         raise ValueError(f"audio manifest is for {audio.lesson_id}, not {lesson.lesson_id}")
 
     scenes: list[TimelineScene] = []
     chapters: list[Chapter] = []
-    cursor = 0
+    opener_frames = round(opener_s * fps)
+    cursor = opener_frames
     for scene in lesson.scenes:
         scene_audio = audio.scenes.get(scene.scene_id) if audio else None
         if scene_audio is not None:
-            wanted = LEAD_IN_S + scene_audio.duration_s + scene.narration.pause_after_s
+            speech_s = scene_audio.duration_s
             source = "audio"
         else:
-            wanted = (
-                LEAD_IN_S
-                + estimate_speech_seconds(scene.narration.text)
-                + scene.narration.pause_after_s
-            )
+            speech_s = estimate_speech_seconds(scene.narration.text)
             source = "estimate"
+        wanted = LEAD_IN_S + speech_s + scene.narration.pause_after_s
         if wanted < scene.min_duration_s:
             wanted, source = scene.min_duration_s, "minimum"
 
@@ -113,14 +129,17 @@ def build_timeline(
                 start_frame=cursor,
                 duration_frames=duration,
                 audio_file=scene_audio.file if scene_audio else None,
-                audio_start_frame=_frames(LEAD_IN_S, fps) if scene_audio else 0,
+                audio_start_frame=_frames(LEAD_IN_S, fps),
+                speech_frames=_frames(speech_s, fps),
                 timing_source=source,
             )
         )
         if scene.chapter_title is not None:
             ct = scene.chapter_title
             title = f"{ct.ur} | {ct.en}" if ct.en else ct.ur
-            chapters.append(Chapter(start_s=cursor / fps, title=title))
+            # The opener belongs to the first chapter, so it starts at 0:00.
+            start = 0.0 if not chapters and scene is lesson.scenes[0] else cursor / fps
+            chapters.append(Chapter(start_s=start, title=title))
         cursor += duration
 
     if audio is not None:
@@ -132,7 +151,13 @@ def build_timeline(
         chapters.insert(0, Chapter(start_s=0.0, title="تعارف | Introduction"))
 
     return Timeline(
-        fps=fps, width=width, height=height, total_frames=cursor, scenes=scenes, chapters=chapters
+        fps=fps,
+        width=width,
+        height=height,
+        total_frames=cursor,
+        opener_frames=opener_frames,
+        scenes=scenes,
+        chapters=chapters,
     )
 
 

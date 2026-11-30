@@ -27,7 +27,8 @@ def _audio(durations: dict[str, float]) -> AudioManifest:
 
 def test_scenes_are_contiguous(lesson_dict: dict[str, Any]) -> None:
     tl = build_timeline(Lesson.model_validate(lesson_dict), fps=30)
-    cursor = 0
+    assert tl.opener_frames == 210
+    cursor = tl.opener_frames
     for s in tl.scenes:
         assert s.start_frame == cursor
         cursor += s.duration_frames
@@ -75,3 +76,24 @@ def test_format_timestamp() -> None:
     assert format_timestamp(0) == "0:00"
     assert format_timestamp(75.9) == "1:15"
     assert format_timestamp(3725) == "1:02:05"
+
+
+def test_without_opener_scenes_start_at_zero(lesson_dict: dict[str, Any]) -> None:
+    tl = build_timeline(Lesson.model_validate(lesson_dict), fps=30, opener_s=0)
+    assert tl.opener_frames == 0
+    assert tl.scenes[0].start_frame == 0
+
+
+def test_first_chapter_covers_the_opener(lesson_dict: dict[str, Any]) -> None:
+    tl = build_timeline(Lesson.model_validate(lesson_dict), fps=30)
+    assert tl.chapters[0].start_s == 0
+    assert tl.chapters[0].title.startswith("تعارف")
+    # Second chapter starts where its scene starts (after opener + intro scene).
+    assert tl.chapters[1].start_s == tl.scenes[1].start_frame / 30
+
+
+def test_speech_frames_come_from_audio(lesson_dict: dict[str, Any]) -> None:
+    lesson = Lesson.model_validate(lesson_dict)
+    tl = build_timeline(lesson, fps=30, audio=_audio({"intro": 5, "definition": 40, "outro": 3}))
+    assert tl.scenes[1].speech_frames == 1200
+    assert tl.scenes[1].audio_start_frame == 11

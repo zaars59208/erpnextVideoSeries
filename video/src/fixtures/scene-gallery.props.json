@@ -1,0 +1,1132 @@
+{
+  "lesson": {
+    "schema_version": "1.0",
+    "lesson_id": "S99E01",
+    "title": {
+      "ur": "سین گیلری: ERPNext کا تعارف",
+      "en": "Scene Gallery: Introducing ERPNext"
+    },
+    "language": "ur",
+    "difficulty": "beginner",
+    "duration_target_s": 150,
+    "summary": "یہ ڈیزائن فکسچر ہر سین ٹیمپلیٹ کو ایک بار دکھاتا ہے تاکہ ویڈیو انجن کی جانچ ہو سکے۔",
+    "business_context": "Al-Madina Auto Parts",
+    "learning_objectives": [
+      {
+        "ur": "ERP کا بنیادی تصور سمجھنا",
+        "en": "Understand the idea of ERP"
+      },
+      {
+        "ur": "ERPNext کے اہم ماڈیولز پہچاننا",
+        "en": "Recognise the main ERPNext modules"
+      },
+      {
+        "ur": "المدینہ آٹو پارٹس کی مثال سے سیکھنا",
+        "en": "Learn through the Al-Madina Auto Parts example"
+      }
+    ],
+    "prerequisites": [],
+    "sources": [
+      {
+        "id": "intro",
+        "url": "https://docs.frappe.io/erpnext/introduction",
+        "title": "ERPNext Introduction",
+        "retrieved_on": "2026-12-01"
+      }
+    ],
+    "glossary": [
+      {
+        "term": "ERP",
+        "explanation_ur": "Enterprise Resource Planning: کاروبار کے تمام شعبوں کو ایک ہی سسٹم میں چلانا۔"
+      },
+      {
+        "term": "Sales Invoice",
+        "explanation_ur": "گاہک کو بھیجا جانے والا فروخت کا بل۔"
+      },
+      {
+        "term": "Payment Entry",
+        "explanation_ur": "رقم کی وصولی یا ادائیگی کا ریکارڈ۔"
+      }
+    ],
+    "scenes": [
+      {
+        "scene_id": "intro",
+        "chapter_title": {
+          "ur": "تعارف",
+          "en": "Introduction"
+        },
+        "narration": {
+          "text": "السلام علیکم! اس سبق میں ہم دیکھیں گے کہ ERPNext کیا ہے اور یہ کسی کاروبار کو کیسے آسان بناتا ہے۔",
+          "pronunciations": [],
+          "pause_after_s": 0.4
+        },
+        "visual": {
+          "template": "intro",
+          "headline": {
+            "ur": "ERPNext کیا ہے؟",
+            "en": "What is ERPNext?"
+          },
+          "subheadline": {
+            "ur": "اردو میں مکمل اور آسان تعارف",
+            "en": "A complete, simple introduction in Urdu"
+          }
+        },
+        "claims": [],
+        "min_duration_s": 9.0,
+        "transition_in": "fade"
+      },
+      {
+        "scene_id": "chapter_basics",
+        "chapter_title": {
+          "ur": "ERP کی بنیاد",
+          "en": "ERP Basics"
+        },
+        "narration": {
+          "text": "پہلے یہ سمجھتے ہیں کہ ERP ہوتا کیا ہے۔",
+          "pronunciations": [],
+          "pause_after_s": 0.4
+        },
+        "visual": {
+          "template": "chapter",
+          "chapter_number": 1,
+          "title": {
+            "ur": "ERP کی بنیاد",
+            "en": "ERP Basics"
+          }
+        },
+        "claims": [],
+        "min_duration_s": 5.0,
+        "transition_in": "wipe"
+      },
+      {
+        "scene_id": "title_one_system",
+        "chapter_title": null,
+        "narration": {
+          "text": "ERP کا مطلب ہے ایک ایسا سسٹم جس میں حساب کتاب، اسٹاک، خرید اور فروخت سب ایک جگہ ہوں۔",
+          "pronunciations": [],
+          "pause_after_s": 0.4
+        },
+        "visual": {
+          "template": "title",
+          "title": {
+            "ur": "ایک سسٹم، پورا کاروبار",
+            "en": "One system, the whole business"
+          },
+          "subtitle": {
+            "ur": "ہر شعبہ ایک ہی ڈیٹا پر کام کرتا ہے",
+            "en": "Every department works on the same data"
+          }
+        },
+        "claims": [
+          {
+            "text": "ERP connects business functions in one system.",
+            "kind": "explanation",
+            "source_ids": []
+          }
+        ],
+        "min_duration_s": 7.0,
+        "transition_in": "fade"
+      },
+      {
+        "scene_id": "what_it_does",
+        "chapter_title": null,
+        "narration": {
+          "text": "ERPNext ایک open source ERP ہے۔ اس میں Accounting، Stock، Selling، Buying اور Reports جیسے ماڈیولز موجود ہیں۔",
+          "pronunciations": [],
+          "pause_after_s": 0.4
+        },
+        "visual": {
+          "template": "bullet_list",
+          "heading": {
+            "ur": "ERPNext کیا کرتا ہے؟",
+            "en": "What does ERPNext do?"
+          },
+          "bullets": [
+            {
+              "text": {
+                "ur": "حساب کتاب",
+                "en": "Accounting"
+              },
+              "icon": "accounting"
+            },
+            {
+              "text": {
+                "ur": "اسٹاک کا مکمل ریکارڈ",
+                "en": "Stock"
+              },
+              "icon": "stock"
+            },
+            {
+              "text": {
+                "ur": "فروخت اور Sales Invoice",
+                "en": "Selling"
+              },
+              "icon": "invoice"
+            },
+            {
+              "text": {
+                "ur": "خریداری اور سپلائرز",
+                "en": "Buying"
+              },
+              "icon": "supplier"
+            },
+            {
+              "text": {
+                "ur": "رپورٹس اور ڈیش بورڈ",
+                "en": "Reports"
+              },
+              "icon": "report"
+            }
+          ]
+        },
+        "claims": [
+          {
+            "text": "ERPNext is a free and open source ERP covering accounting, inventory, selling and buying.",
+            "kind": "documented",
+            "source_ids": [
+              "intro"
+            ]
+          }
+        ],
+        "min_duration_s": 9.0,
+        "transition_in": "slide_up"
+      },
+      {
+        "scene_id": "spreadsheets_vs_erp",
+        "chapter_title": null,
+        "narration": {
+          "text": "اکثر دکانیں ہر شعبے کی الگ Excel فائل رکھتی ہیں۔ ERP میں سارا ڈیٹا ایک جگہ ہوتا ہے، اس لیے رپورٹس فوراً مل جاتی ہیں۔",
+          "pronunciations": [],
+          "pause_after_s": 0.4
+        },
+        "visual": {
+          "template": "comparison",
+          "heading": {
+            "ur": "الگ فائلیں بمقابلہ ERP",
+            "en": "Spreadsheets vs ERP"
+          },
+          "left": {
+            "title": {
+              "ur": "ایک ERP سسٹم",
+              "en": "ERPNext"
+            },
+            "points": [
+              {
+                "ur": "ایک ہی ڈیٹا بیس",
+                "en": "A single database"
+              },
+              {
+                "ur": "خودکار انٹریز",
+                "en": "Automatic entries"
+              },
+              {
+                "ur": "فوری رپورٹس",
+                "en": "Instant reports"
+              }
+            ],
+            "tone": "positive"
+          },
+          "right": {
+            "title": {
+              "ur": "الگ الگ فائلیں",
+              "en": "Spreadsheets"
+            },
+            "points": [
+              {
+                "ur": "ہر شعبے کی الگ فائل",
+                "en": "A separate file per department"
+              },
+              {
+                "ur": "ایک ہی ڈیٹا بار بار لکھنا",
+                "en": "Repeated data entry"
+              },
+              {
+                "ur": "اسٹاک کا درست اندازہ نہیں",
+                "en": "No reliable stock picture"
+              }
+            ],
+            "tone": "negative"
+          }
+        },
+        "claims": [
+          {
+            "text": "Comparison of spreadsheets and an integrated ERP.",
+            "kind": "explanation",
+            "source_ids": []
+          }
+        ],
+        "min_duration_s": 10.0,
+        "transition_in": "fade"
+      },
+      {
+        "scene_id": "sales_flow",
+        "chapter_title": {
+          "ur": "فروخت کا سفر",
+          "en": "The Sales Cycle"
+        },
+        "narration": {
+          "text": "المدینہ آٹو پارٹس میں فروخت کا سفر کچھ یوں ہوتا ہے: Customer سے Quotation، پھر Sales Order، Delivery Note، Sales Invoice اور آخر میں Payment Entry۔",
+          "pronunciations": [],
+          "pause_after_s": 0.4
+        },
+        "visual": {
+          "template": "workflow",
+          "heading": {
+            "ur": "فروخت کا سفر",
+            "en": "Sales cycle"
+          },
+          "steps": [
+            {
+              "id": "customer",
+              "label": {
+                "ur": "گاہک",
+                "en": "Customer"
+              },
+              "icon": "customer",
+              "doctype": "Customer"
+            },
+            {
+              "id": "quotation",
+              "label": {
+                "ur": "قیمت کی پیشکش",
+                "en": "Quotation"
+              },
+              "icon": "order",
+              "doctype": "Quotation"
+            },
+            {
+              "id": "order",
+              "label": {
+                "ur": "سیلز آرڈر",
+                "en": "Sales Order"
+              },
+              "icon": "order",
+              "doctype": "Sales Order"
+            },
+            {
+              "id": "delivery",
+              "label": {
+                "ur": "مال کی ترسیل",
+                "en": "Delivery Note"
+              },
+              "icon": "truck",
+              "doctype": "Delivery Note"
+            },
+            {
+              "id": "invoice",
+              "label": {
+                "ur": "بل",
+                "en": "Sales Invoice"
+              },
+              "icon": "invoice",
+              "doctype": "Sales Invoice"
+            },
+            {
+              "id": "payment",
+              "label": {
+                "ur": "رقم کی وصولی",
+                "en": "Payment Entry"
+              },
+              "icon": "payment",
+              "doctype": "Payment Entry"
+            }
+          ]
+        },
+        "claims": [
+          {
+            "text": "Illustrative selling flow for Al-Madina Auto Parts.",
+            "kind": "example",
+            "source_ids": []
+          }
+        ],
+        "min_duration_s": 12.0,
+        "transition_in": "slide_left"
+      },
+      {
+        "scene_id": "modules_hub",
+        "chapter_title": null,
+        "narration": {
+          "text": "ERPNext کے سارے ماڈیولز ایک دوسرے سے جڑے ہوئے ہیں، اس لیے ایک جگہ کی گئی انٹری ہر جگہ نظر آتی ہے۔",
+          "pronunciations": [],
+          "pause_after_s": 0.4
+        },
+        "visual": {
+          "template": "diagram",
+          "heading": {
+            "ur": "جڑے ہوئے ماڈیولز",
+            "en": "Connected modules"
+          },
+          "layout": "hub",
+          "nodes": [
+            {
+              "id": "erpnext",
+              "label": {
+                "ur": "ERPNext ڈیٹا بیس",
+                "en": "One database"
+              },
+              "icon": "database"
+            },
+            {
+              "id": "accounts",
+              "label": {
+                "ur": "اکاؤنٹس",
+                "en": "Accounts"
+              },
+              "icon": "accounting"
+            },
+            {
+              "id": "stock",
+              "label": {
+                "ur": "اسٹاک",
+                "en": "Stock"
+              },
+              "icon": "warehouse"
+            },
+            {
+              "id": "selling",
+              "label": {
+                "ur": "فروخت",
+                "en": "Selling"
+              },
+              "icon": "invoice"
+            },
+            {
+              "id": "buying",
+              "label": {
+                "ur": "خریداری",
+                "en": "Buying"
+              },
+              "icon": "supplier"
+            },
+            {
+              "id": "manufacturing",
+              "label": {
+                "ur": "مینوفیکچرنگ",
+                "en": "Manufacturing"
+              },
+              "icon": "manufacturing"
+            },
+            {
+              "id": "hr",
+              "label": {
+                "ur": "ملازمین",
+                "en": "HR"
+              },
+              "icon": "hr"
+            }
+          ],
+          "edges": [
+            {
+              "source": "erpnext",
+              "target": "accounts",
+              "label": null
+            },
+            {
+              "source": "erpnext",
+              "target": "stock",
+              "label": null
+            },
+            {
+              "source": "erpnext",
+              "target": "selling",
+              "label": null
+            },
+            {
+              "source": "erpnext",
+              "target": "buying",
+              "label": null
+            },
+            {
+              "source": "erpnext",
+              "target": "manufacturing",
+              "label": null
+            },
+            {
+              "source": "erpnext",
+              "target": "hr",
+              "label": null
+            }
+          ]
+        },
+        "claims": [
+          {
+            "text": "ERPNext modules share one database.",
+            "kind": "explanation",
+            "source_ids": []
+          }
+        ],
+        "min_duration_s": 10.0,
+        "transition_in": "scale"
+      },
+      {
+        "scene_id": "meet_almadina",
+        "chapter_title": {
+          "ur": "ہماری مثال",
+          "en": "Our Example Business"
+        },
+        "narration": {
+          "text": "اس پورے کورس میں ہم المدینہ آٹو پارٹس کی مثال لیں گے۔ یہ لاہور کی ایک دکان ہے جو بریک پیڈز، فلٹرز اور بیٹریاں بیچتی ہے۔",
+          "pronunciations": [],
+          "pause_after_s": 0.4
+        },
+        "visual": {
+          "template": "business_example",
+          "heading": {
+            "ur": "المدینہ آٹو پارٹس سے ملیے",
+            "en": "Meet Al-Madina Auto Parts"
+          },
+          "business": "Al-Madina Auto Parts",
+          "scenario": "لاہور کی ایک آٹو پارٹس شاپ جو روزانہ تقریباً 120 بل بناتی ہے اور 2,500 سے زیادہ Items کا اسٹاک رکھتی ہے۔",
+          "data_points": [
+            {
+              "label": {
+                "ur": "اشیاء",
+                "en": "Items"
+              },
+              "value": "2,500+"
+            },
+            {
+              "label": {
+                "ur": "روزانہ بل",
+                "en": "Daily invoices"
+              },
+              "value": "120"
+            },
+            {
+              "label": {
+                "ur": "گودام",
+                "en": "Warehouses"
+              },
+              "value": "2"
+            },
+            {
+              "label": {
+                "ur": "سپلائرز",
+                "en": "Suppliers"
+              },
+              "value": "35"
+            }
+          ]
+        },
+        "claims": [
+          {
+            "text": "Al-Madina Auto Parts is a fictional example business.",
+            "kind": "example",
+            "source_ids": []
+          }
+        ],
+        "min_duration_s": 11.0,
+        "transition_in": "fade"
+      },
+      {
+        "scene_id": "dashboard",
+        "chapter_title": null,
+        "narration": {
+          "text": "ERPNext کے ڈیش بورڈ پر مالک ایک نظر میں ماہانہ فروخت، منافع اور اسٹاک کی قیمت دیکھ سکتا ہے۔",
+          "pronunciations": [],
+          "pause_after_s": 0.4
+        },
+        "visual": {
+          "template": "dashboard",
+          "heading": {
+            "ur": "مالک کا ڈیش بورڈ",
+            "en": "Owner's dashboard"
+          },
+          "metrics": [
+            {
+              "label": {
+                "ur": "ماہانہ فروخت",
+                "en": "Monthly sales"
+              },
+              "value": 4800000.0,
+              "prefix": "Rs.",
+              "suffix": "",
+              "decimals": 0
+            },
+            {
+              "label": {
+                "ur": "منافع کی شرح",
+                "en": "Gross margin"
+              },
+              "value": 22.5,
+              "prefix": "",
+              "suffix": "%",
+              "decimals": 1
+            },
+            {
+              "label": {
+                "ur": "اسٹاک کی قیمت",
+                "en": "Stock value"
+              },
+              "value": 12500000.0,
+              "prefix": "Rs.",
+              "suffix": "",
+              "decimals": 0
+            }
+          ],
+          "chart": {
+            "kind": "bar",
+            "title": {
+              "ur": "ماہانہ فروخت (لاکھ روپے)",
+              "en": "Monthly sales (PKR lakh)"
+            },
+            "points": [
+              {
+                "label": "Jul",
+                "value": 36.0
+              },
+              {
+                "label": "Aug",
+                "value": 39.0
+              },
+              {
+                "label": "Sep",
+                "value": 41.0
+              },
+              {
+                "label": "Oct",
+                "value": 44.0
+              },
+              {
+                "label": "Nov",
+                "value": 46.0
+              },
+              {
+                "label": "Dec",
+                "value": 48.0
+              }
+            ]
+          }
+        },
+        "claims": [
+          {
+            "text": "Illustrative figures for Al-Madina Auto Parts.",
+            "kind": "example",
+            "source_ids": []
+          }
+        ],
+        "min_duration_s": 10.0,
+        "transition_in": "fade"
+      },
+      {
+        "scene_id": "create_item_demo",
+        "chapter_title": {
+          "ur": "عملی مظاہرہ",
+          "en": "Live Demo"
+        },
+        "narration": {
+          "text": "اب ERPNext میں ایک نیا Item بناتے ہیں۔ Item Code اور Item Group یہاں درج کیے جاتے ہیں۔",
+          "pronunciations": [],
+          "pause_after_s": 0.4
+        },
+        "visual": {
+          "template": "screen_recording",
+          "heading": {
+            "ur": "نیا Item بنانا",
+            "en": "Creating an Item"
+          },
+          "recording_id": "create-item",
+          "highlights": [
+            {
+              "at_s": 2.0,
+              "duration_s": 3.0,
+              "rect": {
+                "x": 0.08,
+                "y": 0.22,
+                "w": 0.4,
+                "h": 0.12
+              },
+              "label": {
+                "ur": "Item Code یہاں لکھیں",
+                "en": "Item Code"
+              },
+              "zoom": 1.4
+            },
+            {
+              "at_s": 5.5,
+              "duration_s": 3.0,
+              "rect": {
+                "x": 0.52,
+                "y": 0.22,
+                "w": 0.4,
+                "h": 0.12
+              },
+              "label": {
+                "ur": "Item Group منتخب کریں",
+                "en": "Item Group"
+              },
+              "zoom": 1.4
+            }
+          ]
+        },
+        "claims": [
+          {
+            "text": "Item creation demo (recording arrives in Phase 8).",
+            "kind": "example",
+            "source_ids": []
+          }
+        ],
+        "min_duration_s": 10.0,
+        "transition_in": "fade"
+      },
+      {
+        "scene_id": "server_script",
+        "chapter_title": null,
+        "narration": {
+          "text": "ERPNext میں تھوڑا سا Python لکھ کر آپ اپنے اصول خود بنا سکتے ہیں، مثلاً بڑی رقم کے بل پر منظوری لازمی کرنا۔",
+          "pronunciations": [],
+          "pause_after_s": 0.4
+        },
+        "visual": {
+          "template": "code_explanation",
+          "heading": {
+            "ur": "اپنے اصول خود بنائیں",
+            "en": "Custom business rules"
+          },
+          "language": "python",
+          "code": "# Server Script - Sales Invoice (Before Save)\nLIMIT = 500000  # Rs.\n\nif doc.grand_total > LIMIT:\n    frappe.throw(\"Manager approval required\")",
+          "highlight_lines": [
+            4,
+            5
+          ]
+        },
+        "claims": [
+          {
+            "text": "Illustrative server script for Al-Madina Auto Parts.",
+            "kind": "example",
+            "source_ids": []
+          }
+        ],
+        "min_duration_s": 10.0,
+        "transition_in": "fade"
+      },
+      {
+        "scene_id": "quiz_payment",
+        "chapter_title": {
+          "ur": "خلاصہ اور سوال",
+          "en": "Quiz & Summary"
+        },
+        "narration": {
+          "text": "اب ایک سوال! گاہک سے رقم وصول ہونے کا ریکارڈ کس document میں رکھا جاتا ہے؟ جواب ہے Payment Entry۔",
+          "pronunciations": [],
+          "pause_after_s": 0.4
+        },
+        "visual": {
+          "template": "quiz",
+          "question_index": 0,
+          "reveal_answer": true
+        },
+        "claims": [
+          {
+            "text": "Payment Entry records payments received.",
+            "kind": "explanation",
+            "source_ids": []
+          }
+        ],
+        "min_duration_s": 11.0,
+        "transition_in": "fade"
+      },
+      {
+        "scene_id": "summary",
+        "chapter_title": null,
+        "narration": {
+          "text": "خلاصہ یہ کہ ERPNext پورے کاروبار کو ایک جگہ جوڑتا ہے، اور ہم ہر سبق المدینہ آٹو پارٹس کی مثال سے سیکھیں گے۔",
+          "pronunciations": [],
+          "pause_after_s": 0.4
+        },
+        "visual": {
+          "template": "summary",
+          "heading": {
+            "ur": "آج ہم نے سیکھا",
+            "en": "What we learned"
+          },
+          "points": [
+            {
+              "ur": "ERP پورے کاروبار کو جوڑتا ہے",
+              "en": "ERP connects the whole business"
+            },
+            {
+              "ur": "ERPNext ایک open source ERP ہے",
+              "en": "ERPNext is open source ERP"
+            },
+            {
+              "ur": "فروخت کا سفر Payment Entry پر ختم ہوتا ہے",
+              "en": "Sales ends with a Payment Entry"
+            },
+            {
+              "ur": "ہماری مثال: المدینہ آٹو پارٹس",
+              "en": "Our example: Al-Madina Auto Parts"
+            }
+          ]
+        },
+        "claims": [],
+        "min_duration_s": 9.0,
+        "transition_in": "fade"
+      },
+      {
+        "scene_id": "outro",
+        "chapter_title": null,
+        "narration": {
+          "text": "اگلے سبق میں ہم ERPNext کی اہم خصوصیات تفصیل سے دیکھیں گے۔ دیکھنے کا شکریہ، اللہ حافظ!",
+          "pronunciations": [],
+          "pause_after_s": 0.4
+        },
+        "visual": {
+          "template": "outro",
+          "call_to_action": {
+            "ur": "اگلا سبق ضرور دیکھیں",
+            "en": "Watch the next lesson"
+          },
+          "next_lesson_id": "S02E02",
+          "next_lesson_title": {
+            "ur": "ERPNext کی اہم خصوصیات",
+            "en": "Key Features of ERPNext"
+          }
+        },
+        "claims": [],
+        "min_duration_s": 10.0,
+        "transition_in": "fade"
+      }
+    ],
+    "quiz": [
+      {
+        "question": {
+          "ur": "گاہک سے رقم کی وصولی کس document میں درج ہوتی ہے؟",
+          "en": "Which document records a payment received from a customer?"
+        },
+        "options": [
+          {
+            "ur": "سیلز آرڈر",
+            "en": "Sales Order"
+          },
+          {
+            "ur": "پیمنٹ انٹری",
+            "en": "Payment Entry"
+          },
+          {
+            "ur": "ڈیلیوری نوٹ",
+            "en": "Delivery Note"
+          },
+          {
+            "ur": "پرچیز انوائس",
+            "en": "Purchase Invoice"
+          }
+        ],
+        "correct_index": 1,
+        "explanation": "رقم وصول ہونے پر Payment Entry بنائی جاتی ہے، جو بل کو ادا شدہ دکھاتی ہے۔"
+      }
+    ],
+    "youtube": {
+      "title": "Scene Gallery | ERPNext Urdu Course by WebPenter",
+      "description": "Design fixture for the WebPenter ERPNext Urdu Course video engine.\n\nERPNext and the ERPNext logo are trademarks of Frappe Technologies Pvt. Ltd. This course is produced independently by WebPenter and is not affiliated with or endorsed by Frappe.",
+      "tags": [
+        "ERPNext",
+        "ERPNext Urdu",
+        "WebPenter"
+      ],
+      "category_id": "27",
+      "default_language": "ur",
+      "privacy_status": "private"
+    }
+  },
+  "timeline": {
+    "fps": 30,
+    "width": 1920,
+    "height": 1080,
+    "total_frames": 4511,
+    "opener_frames": 210,
+    "scenes": [
+      {
+        "scene_id": "intro",
+        "start_frame": 210,
+        "duration_frames": 303,
+        "audio_file": null,
+        "audio_start_frame": 11,
+        "speech_frames": 280,
+        "timing_source": "estimate"
+      },
+      {
+        "scene_id": "chapter_basics",
+        "start_frame": 513,
+        "duration_frames": 150,
+        "audio_file": null,
+        "audio_start_frame": 11,
+        "speech_frames": 120,
+        "timing_source": "minimum"
+      },
+      {
+        "scene_id": "title_one_system",
+        "start_frame": 663,
+        "duration_frames": 276,
+        "audio_file": null,
+        "audio_start_frame": 11,
+        "speech_frames": 254,
+        "timing_source": "estimate"
+      },
+      {
+        "scene_id": "what_it_does",
+        "start_frame": 939,
+        "duration_frames": 270,
+        "audio_file": null,
+        "audio_start_frame": 11,
+        "speech_frames": 240,
+        "timing_source": "minimum"
+      },
+      {
+        "scene_id": "spreadsheets_vs_erp",
+        "start_frame": 1209,
+        "duration_frames": 356,
+        "audio_file": null,
+        "audio_start_frame": 11,
+        "speech_frames": 334,
+        "timing_source": "estimate"
+      },
+      {
+        "scene_id": "sales_flow",
+        "start_frame": 1565,
+        "duration_frames": 370,
+        "audio_file": null,
+        "audio_start_frame": 11,
+        "speech_frames": 347,
+        "timing_source": "estimate"
+      },
+      {
+        "scene_id": "modules_hub",
+        "start_frame": 1935,
+        "duration_frames": 316,
+        "audio_file": null,
+        "audio_start_frame": 11,
+        "speech_frames": 294,
+        "timing_source": "estimate"
+      },
+      {
+        "scene_id": "meet_almadina",
+        "start_frame": 2251,
+        "duration_frames": 370,
+        "audio_file": null,
+        "audio_start_frame": 11,
+        "speech_frames": 347,
+        "timing_source": "estimate"
+      },
+      {
+        "scene_id": "dashboard",
+        "start_frame": 2621,
+        "duration_frames": 300,
+        "audio_file": null,
+        "audio_start_frame": 11,
+        "speech_frames": 254,
+        "timing_source": "minimum"
+      },
+      {
+        "scene_id": "create_item_demo",
+        "start_frame": 2921,
+        "duration_frames": 300,
+        "audio_file": null,
+        "audio_start_frame": 11,
+        "speech_frames": 240,
+        "timing_source": "minimum"
+      },
+      {
+        "scene_id": "server_script",
+        "start_frame": 3221,
+        "duration_frames": 330,
+        "audio_file": null,
+        "audio_start_frame": 11,
+        "speech_frames": 307,
+        "timing_source": "estimate"
+      },
+      {
+        "scene_id": "quiz_payment",
+        "start_frame": 3551,
+        "duration_frames": 330,
+        "audio_file": null,
+        "audio_start_frame": 11,
+        "speech_frames": 267,
+        "timing_source": "minimum"
+      },
+      {
+        "scene_id": "summary",
+        "start_frame": 3881,
+        "duration_frames": 330,
+        "audio_file": null,
+        "audio_start_frame": 11,
+        "speech_frames": 307,
+        "timing_source": "estimate"
+      },
+      {
+        "scene_id": "outro",
+        "start_frame": 4211,
+        "duration_frames": 300,
+        "audio_file": null,
+        "audio_start_frame": 11,
+        "speech_frames": 227,
+        "timing_source": "minimum"
+      }
+    ],
+    "chapters": [
+      {
+        "start_s": 0.0,
+        "title": "تعارف | Introduction"
+      },
+      {
+        "start_s": 17.1,
+        "title": "ERP کی بنیاد | ERP Basics"
+      },
+      {
+        "start_s": 52.166666666666664,
+        "title": "فروخت کا سفر | The Sales Cycle"
+      },
+      {
+        "start_s": 75.03333333333333,
+        "title": "ہماری مثال | Our Example Business"
+      },
+      {
+        "start_s": 97.36666666666666,
+        "title": "عملی مظاہرہ | Live Demo"
+      },
+      {
+        "start_s": 118.36666666666666,
+        "title": "خلاصہ اور سوال | Quiz & Summary"
+      }
+    ]
+  },
+  "subtitles": [
+    {
+      "start_frame": 221,
+      "end_frame": 259,
+      "text": "السلام علیکم!"
+    },
+    {
+      "start_frame": 259,
+      "end_frame": 501,
+      "text": "اس سبق میں ہم دیکھیں گے کہ ERPNext کیا ہے اور یہ کسی کاروبار کو کیسے آسان بناتا ہے۔"
+    },
+    {
+      "start_frame": 524,
+      "end_frame": 644,
+      "text": "پہلے یہ سمجھتے ہیں کہ ERP ہوتا کیا ہے۔"
+    },
+    {
+      "start_frame": 674,
+      "end_frame": 928,
+      "text": "ERP کا مطلب ہے ایک ایسا سسٹم جس میں حساب کتاب، اسٹاک، خرید اور فروخت سب ایک جگہ ہوں۔"
+    },
+    {
+      "start_frame": 950,
+      "end_frame": 1019,
+      "text": "ERPNext ایک open source ERP ہے۔"
+    },
+    {
+      "start_frame": 1019,
+      "end_frame": 1190,
+      "text": "اس میں Accounting، Stock، Selling، Buying اور Reports جیسے ماڈیولز موجود ہیں۔"
+    },
+    {
+      "start_frame": 1220,
+      "end_frame": 1359,
+      "text": "اکثر دکانیں ہر شعبے کی الگ Excel فائل رکھتی ہیں۔"
+    },
+    {
+      "start_frame": 1359,
+      "end_frame": 1554,
+      "text": "ERP میں سارا ڈیٹا ایک جگہ ہوتا ہے، اس لیے رپورٹس فوراً مل جاتی ہیں۔"
+    },
+    {
+      "start_frame": 1576,
+      "end_frame": 1752,
+      "text": "المدینہ آٹو پارٹس میں فروخت کا سفر کچھ یوں ہوتا ہے: Customer سے Quotation،"
+    },
+    {
+      "start_frame": 1752,
+      "end_frame": 1923,
+      "text": "پھر Sales Order، Delivery Note، Sales Invoice اور آخر میں Payment Entry۔"
+    },
+    {
+      "start_frame": 1946,
+      "end_frame": 2099,
+      "text": "ERPNext کے سارے ماڈیولز ایک دوسرے سے جڑے ہوئے ہیں،"
+    },
+    {
+      "start_frame": 2099,
+      "end_frame": 2240,
+      "text": "اس لیے ایک جگہ کی گئی انٹری ہر جگہ نظر آتی ہے۔"
+    },
+    {
+      "start_frame": 2262,
+      "end_frame": 2418,
+      "text": "اس پورے کورس میں ہم المدینہ آٹو پارٹس کی مثال لیں گے۔"
+    },
+    {
+      "start_frame": 2418,
+      "end_frame": 2609,
+      "text": "یہ لاہور کی ایک دکان ہے جو بریک پیڈز، فلٹرز اور بیٹریاں بیچتی ہے۔"
+    },
+    {
+      "start_frame": 2632,
+      "end_frame": 2782,
+      "text": "ERPNext کے ڈیش بورڈ پر مالک ایک نظر میں ماہانہ فروخت،"
+    },
+    {
+      "start_frame": 2782,
+      "end_frame": 2886,
+      "text": "منافع اور اسٹاک کی قیمت دیکھ سکتا ہے۔"
+    },
+    {
+      "start_frame": 2932,
+      "end_frame": 3039,
+      "text": "اب ERPNext میں ایک نیا Item بناتے ہیں۔"
+    },
+    {
+      "start_frame": 3039,
+      "end_frame": 3172,
+      "text": "Item Code اور Item Group یہاں درج کیے جاتے ہیں۔"
+    },
+    {
+      "start_frame": 3232,
+      "end_frame": 3420,
+      "text": "ERPNext میں تھوڑا سا Python لکھ کر آپ اپنے اصول خود بنا سکتے ہیں،"
+    },
+    {
+      "start_frame": 3420,
+      "end_frame": 3539,
+      "text": "مثلاً بڑی رقم کے بل پر منظوری لازمی کرنا۔"
+    },
+    {
+      "start_frame": 3562,
+      "end_frame": 3596,
+      "text": "اب ایک سوال!"
+    },
+    {
+      "start_frame": 3596,
+      "end_frame": 3767,
+      "text": "گاہک سے رقم وصول ہونے کا ریکارڈ کس document میں رکھا جاتا ہے؟"
+    },
+    {
+      "start_frame": 3767,
+      "end_frame": 3829,
+      "text": "جواب ہے Payment Entry۔"
+    },
+    {
+      "start_frame": 3892,
+      "end_frame": 4046,
+      "text": "خلاصہ یہ کہ ERPNext پورے کاروبار کو ایک جگہ جوڑتا ہے،"
+    },
+    {
+      "start_frame": 4046,
+      "end_frame": 4199,
+      "text": "اور ہم ہر سبق المدینہ آٹو پارٹس کی مثال سے سیکھیں گے۔"
+    },
+    {
+      "start_frame": 4222,
+      "end_frame": 4377,
+      "text": "اگلے سبق میں ہم ERPNext کی اہم خصوصیات تفصیل سے دیکھیں گے۔"
+    },
+    {
+      "start_frame": 4377,
+      "end_frame": 4449,
+      "text": "دیکھنے کا شکریہ، اللہ حافظ!"
+    }
+  ],
+  "burn_subtitles": false,
+  "recordings": {}
+}

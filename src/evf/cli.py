@@ -13,14 +13,18 @@ from typing import Annotated, Any
 
 import typer
 from pydantic import BaseModel
+from pydantic.json_schema import JsonSchemaMode
 
 from evf.config import REPO_ROOT, get_settings
 from evf.logging import configure_logging, get_logger
 from evf.qa.probe import VideoSpec, check_video
+from evf.qa.stills import contact_sheet, extract_stills
 from evf.schemas.course import load_course
 from evf.schemas.lesson import Lesson
+from evf.subtitles.cues import build_cues
 from evf.text.urdu import contains_urdu, normalize_urdu
 from evf.timeline import (
+    OPENER_S,
     RenderProps,
     build_timeline,
     format_timestamp,
@@ -78,13 +82,32 @@ def timeline(
     lesson_path: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
     out: Annotated[Path, typer.Option(help="Where to write render props JSON.")],
     audio: Annotated[Path | None, typer.Option(help="Audio manifest JSON.")] = None,
+    burn_subtitles: Annotated[bool, typer.Option(help="Burn Urdu subtitles in.")] = False,
+    opener: Annotated[bool, typer.Option(help="Start with the series opener.")] = True,
 ) -> None:
-    """Build frame-accurate render props (lesson + timeline) for Remotion."""
+    """Build frame-accurate render props (lesson + timeline + cues) for Remotion."""
     s = get_settings()
-    lesson = load_lesson(lesson_path)
+    try:
+        lesson = load_lesson(lesson_path)
+    except LessonLoadError as exc:
+        typer.secho(f"✗ {lesson_path}", fg="red", err=True)
+        typer.echo(str(exc.error), err=True)
+        raise typer.Exit(1) from exc
     manifest = load_audio_manifest(audio) if audio else None
-    tl = build_timeline(lesson, fps=s.fps, width=s.width, height=s.height, audio=manifest)
-    props = RenderProps(lesson=lesson, timeline=tl)
+    tl = build_timeline(
+        lesson,
+        fps=s.fps,
+        width=s.width,
+        height=s.height,
+        audio=manifest,
+        opener_s=OPENER_S if opener else 0.0,
+    )
+    props = RenderProps(
+        lesson=lesson,
+        timeline=tl,
+        subtitles=build_cues(lesson, tl),
+        burn_subtitles=burn_subtitles,
+    )
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(props.model_dump_json(indent=2), encoding="utf-8", newline="\n")
     typer.echo(
@@ -135,7 +158,10 @@ def schema_export(
     models: dict[str, type[BaseModel]] = {"lesson": Lesson, "render-props": RenderProps}
     for name, model in models.items():
         target = out_dir / f"{name}.schema.json"
-        schema = model.model_json_schema(mode="validation")
+        # Lesson files are authored -> validation schema (defaults optional).
+        # Render props are produced by us -> serialization schema (all fields present).
+        mode: JsonSchemaMode = "validation" if model is Lesson else "serialization"
+        schema = model.model_json_schema(mode=mode)
         target.write_text(
             json.dumps(schema, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
         )
@@ -148,9 +174,15 @@ def qa_video(
     duration: Annotated[float | None, typer.Option(help="Expected duration (s).")] = None,
     require_audio: Annotated[bool, typer.Option(help="Fail if no audio stream.")] = True,
     report: Annotated[Path | None, typer.Option(help="Write a JSON report here.")] = None,
+    props: Annotated[
+        Path | None, typer.Option(help="Render props JSON; expected duration comes from it.")
+    ] = None,
 ) -> None:
     """Check a rendered MP4 against the delivery spec (1080p, 30 fps, H.264, AAC)."""
     s = get_settings()
+    if props is not None and duration is None:
+        tl = RenderProps.model_validate_json(props.read_text(encoding="utf-8")).timeline
+        duration = tl.duration_s
     spec = VideoSpec(
         width=s.width,
         height=s.height,
@@ -168,6 +200,19 @@ def qa_video(
     for failure in result.failures:
         typer.echo(f"   - {failure}")
     raise typer.Exit(0 if result.ok else 1)
+
+
+@app.command("qa-stills")
+def qa_stills(
+    video: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    props: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    out: Annotated[Path, typer.Option(help="Output directory.")] = Path("qa-stills"),
+) -> None:
+    """Extract one review still per scene and a contact sheet from a rendered lesson."""
+    render_props = RenderProps.model_validate_json(props.read_text(encoding="utf-8"))
+    stills = extract_stills(video, render_props, out)
+    sheet = contact_sheet(stills, out / "contact-sheet.jpg")
+    typer.echo(f"{len(stills)} stills + {sheet}")
 
 
 if __name__ == "__main__":

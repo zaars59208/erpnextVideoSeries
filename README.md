@@ -20,8 +20,8 @@ the results in Cloudflare R2 and prepares YouTube uploads that need human approv
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Architecture, repo structure, lesson schema, timeline engine, brand system, CI | **Done** |
-| 2 | Professional Remotion template (all scene components) | Next |
-| 3 | Hand-written sample lesson (Al-Madina Auto Parts) | Planned |
+| 2 | Professional Remotion template (all scene components) | **Done** |
+| 3 | Hand-written sample lesson (Al-Madina Auto Parts) | Next |
 | 4 | Render the sample in GitHub Actions + QA | Planned |
 | 5 | Doc extraction + Claude Urdu script generation | Planned |
 | 6 | Narration (Azure TTS / own voice) + subtitles | Planned |
@@ -53,8 +53,8 @@ evf validate content/lessons/*/lesson.json           # check a lesson
 cd video && npm ci && npm run typecheck              # type-check the video engine
 ```
 
-Previews and renders are produced by the **Render preview** workflow in GitHub Actions and
-downloaded as artifacts. See [docs/GITHUB_ACTIONS.md](docs/GITHUB_ACTIONS.md).
+Previews and renders, including the **scene gallery** that shows every scene template, are
+produced by the **Render preview** workflow in GitHub Actions and downloaded as artifacts. See [docs/GITHUB_ACTIONS.md](docs/GITHUB_ACTIONS.md).
 
 ## Documentation
 

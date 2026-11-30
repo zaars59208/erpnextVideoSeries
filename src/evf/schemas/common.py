@@ -21,7 +21,13 @@ OFFICIAL_SOURCE_HOSTS = frozenset(
 class StrictModel(BaseModel):
     """Base for every schema model: unknown keys are errors, strings are stripped."""
 
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, frozen=False)
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+        # Serialization-mode JSON Schema marks defaulted fields as required, so the
+        # TypeScript side always receives complete objects.
+        json_schema_serialization_defaults_required=True,
+    )
 
 
 def _require_urdu(value: str) -> str:

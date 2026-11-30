@@ -1,6 +1,6 @@
 # Architecture: ERPNext Urdu Video Factory
 
-**Producer:** WebPenter · **Series:** ERPNext اردو کورس · **Status:** Phase 1 complete
+**Producer:** WebPenter · **Series:** ERPNext اردو کورس · **Status:** Phases 1–2 complete
 
 This document records the system design and the reasons behind it. Anything marked
 *(Phase N)* is designed but not built yet.
@@ -52,7 +52,7 @@ flowchart LR
 | Storage abstraction + layout `erpnext-urdu/season-XX/episode-YY/` | `src/evf/storage` | 1 ✅ (R2: 7) |
 | Video QA (ffprobe: resolution/fps/codecs/duration/audio) | `src/evf/qa` | 1 ✅ |
 | Brand system, fonts, bidi, opener, brand board | `video/src` | 1 ✅ |
-| Scene components (Intro … Outro, LowerThird, SubtitleOverlay…) | `video/src/scenes` | 2 |
+| Scene components (14 templates) + overlays + `Lesson` composition | `video/src/scenes`, `video/src/overlays`, `video/src/lesson` | 2 ✅ |
 | Doc extraction (Requests + BeautifulSoup) | `src/evf/extract` | 5 |
 | LLM generation (Claude, structured outputs) | `src/evf/generate` | 5 |
 | TTS + human voice ingest, loudness, subtitles | `src/evf/audio`, `src/evf/subtitles` | 6 |
@@ -217,7 +217,7 @@ are implemented and tested in `src/evf/text/urdu.py` and `video/src/text/bidi.ts
 | Phase | Deliverable | Acceptance criteria |
 |---|---|---|
 | **1** ✅ | Architecture, repo, schemas, timeline, validation, storage interface, QA probe, brand system, CI | `pytest` (52 tests), ruff, mypy strict, TS typecheck/tests and Remotion bundle all green. `render-preview` produces the opener and brand board in Actions. |
-| 2 | All scene components and the data-driven `Lesson` composition | Every template renders from fixture props. Visual review of a scene gallery. |
+| **2** ✅ | All scene components and the data-driven `Lesson` composition | The scene gallery (every template) renders in Actions, with QA, per-scene stills and a contact sheet. |
 | 3 | Hand-written sample lesson (S02E01 “ERPNext کیا ہے؟”) | Passes `evf validate --strict`. Reviewed by you. |
 | 4 | `render-video.yml` renders the sample in the cloud | A 1080p MP4 that passes QA, with a contact sheet. Render time measured. |
 | 5 | Extraction and Claude generation, opening a PR | Generating from the intro URL gives a valid lesson, and every documented claim is cited. |

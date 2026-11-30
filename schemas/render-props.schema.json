@@ -24,7 +24,8 @@
         }
       },
       "required": [
-        "ur"
+        "ur",
+        "en"
       ],
       "title": "BilingualText",
       "type": "object"
@@ -48,7 +49,8 @@
         }
       },
       "required": [
-        "text"
+        "text",
+        "icon"
       ],
       "title": "BulletItem",
       "type": "object"
@@ -76,6 +78,7 @@
         }
       },
       "required": [
+        "template",
         "heading",
         "bullets"
       ],
@@ -115,8 +118,11 @@
         }
       },
       "required": [
+        "template",
         "heading",
-        "scenario"
+        "business",
+        "scenario",
+        "data_points"
       ],
       "title": "BusinessExampleVisual",
       "type": "object"
@@ -160,6 +166,7 @@
         }
       },
       "required": [
+        "template",
         "chapter_number",
         "title"
       ],
@@ -201,6 +208,7 @@
       },
       "required": [
         "kind",
+        "title",
         "points"
       ],
       "title": "Chart",
@@ -249,7 +257,8 @@
       },
       "required": [
         "text",
-        "kind"
+        "kind",
+        "source_ids"
       ],
       "title": "Claim",
       "type": "object"
@@ -301,9 +310,11 @@
         }
       },
       "required": [
+        "template",
         "heading",
         "language",
-        "code"
+        "code",
+        "highlight_lines"
       ],
       "title": "CodeVisual",
       "type": "object"
@@ -336,7 +347,8 @@
       },
       "required": [
         "title",
-        "points"
+        "points",
+        "tone"
       ],
       "title": "ComparisonColumn",
       "type": "object"
@@ -361,6 +373,7 @@
         }
       },
       "required": [
+        "template",
         "heading",
         "left",
         "right"
@@ -401,7 +414,10 @@
         }
       },
       "required": [
-        "heading"
+        "template",
+        "heading",
+        "metrics",
+        "chart"
       ],
       "title": "DashboardVisual",
       "type": "object"
@@ -452,7 +468,8 @@
       },
       "required": [
         "source",
-        "target"
+        "target",
+        "label"
       ],
       "title": "DiagramEdge",
       "type": "object"
@@ -482,7 +499,8 @@
       },
       "required": [
         "id",
-        "label"
+        "label",
+        "icon"
       ],
       "title": "DiagramNode",
       "type": "object"
@@ -528,8 +546,11 @@
         }
       },
       "required": [
+        "template",
         "heading",
-        "nodes"
+        "layout",
+        "nodes",
+        "edges"
       ],
       "title": "DiagramVisual",
       "type": "object"
@@ -602,7 +623,10 @@
       },
       "required": [
         "at_s",
-        "rect"
+        "duration_s",
+        "rect",
+        "label",
+        "zoom"
       ],
       "title": "Highlight",
       "type": "object"
@@ -662,7 +686,9 @@
         }
       },
       "required": [
-        "headline"
+        "template",
+        "headline",
+        "subheadline"
       ],
       "title": "IntroVisual",
       "type": "object"
@@ -765,13 +791,20 @@
         }
       },
       "required": [
+        "schema_version",
         "lesson_id",
         "title",
+        "language",
+        "difficulty",
         "duration_target_s",
         "summary",
+        "business_context",
         "learning_objectives",
+        "prerequisites",
         "sources",
+        "glossary",
         "scenes",
+        "quiz",
         "youtube"
       ],
       "title": "Lesson",
@@ -807,7 +840,10 @@
       },
       "required": [
         "label",
-        "value"
+        "value",
+        "prefix",
+        "suffix",
+        "decimals"
       ],
       "title": "Metric",
       "type": "object"
@@ -837,7 +873,9 @@
         }
       },
       "required": [
-        "text"
+        "text",
+        "pronunciations",
+        "pause_after_s"
       ],
       "title": "Narration",
       "type": "object"
@@ -918,7 +956,10 @@
         }
       },
       "required": [
-        "call_to_action"
+        "template",
+        "call_to_action",
+        "next_lesson_id",
+        "next_lesson_title"
       ],
       "title": "OutroVisual",
       "type": "object"
@@ -1002,7 +1043,9 @@
         }
       },
       "required": [
-        "question_index"
+        "template",
+        "question_index",
+        "reveal_answer"
       ],
       "title": "QuizVisual",
       "type": "object"
@@ -1117,8 +1160,12 @@
       },
       "required": [
         "scene_id",
+        "chapter_title",
         "narration",
-        "visual"
+        "visual",
+        "claims",
+        "min_duration_s",
+        "transition_in"
       ],
       "title": "Scene",
       "type": "object"
@@ -1158,7 +1205,10 @@
         }
       },
       "required": [
-        "recording_id"
+        "template",
+        "heading",
+        "recording_id",
+        "highlights"
       ],
       "title": "ScreenRecordingVisual",
       "type": "object"
@@ -1195,6 +1245,32 @@
       "title": "SourceReference",
       "type": "object"
     },
+    "SubtitleCue": {
+      "additionalProperties": false,
+      "properties": {
+        "start_frame": {
+          "minimum": 0,
+          "title": "Start Frame",
+          "type": "integer"
+        },
+        "end_frame": {
+          "exclusiveMinimum": 0,
+          "title": "End Frame",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start_frame",
+        "end_frame",
+        "text"
+      ],
+      "title": "SubtitleCue",
+      "type": "object"
+    },
     "SummaryVisual": {
       "additionalProperties": false,
       "properties": {
@@ -1218,6 +1294,7 @@
         }
       },
       "required": [
+        "template",
         "heading",
         "points"
       ],
@@ -1243,6 +1320,12 @@
           "title": "Total Frames",
           "type": "integer"
         },
+        "opener_frames": {
+          "description": "Series opener before the first scene.",
+          "minimum": 0,
+          "title": "Opener Frames",
+          "type": "integer"
+        },
         "scenes": {
           "items": {
             "$ref": "#/$defs/TimelineScene"
@@ -1263,6 +1346,7 @@
         "width",
         "height",
         "total_frames",
+        "opener_frames",
         "scenes",
         "chapters"
       ],
@@ -1300,9 +1384,15 @@
         },
         "audio_start_frame": {
           "default": 0,
-          "description": "Offset inside the scene.",
+          "description": "Speech starts at this offset in the scene.",
           "minimum": 0,
           "title": "Audio Start Frame",
+          "type": "integer"
+        },
+        "speech_frames": {
+          "description": "Measured (audio) or estimated speech length.",
+          "exclusiveMinimum": 0,
+          "title": "Speech Frames",
           "type": "integer"
         },
         "timing_source": {
@@ -1314,6 +1404,9 @@
         "scene_id",
         "start_frame",
         "duration_frames",
+        "audio_file",
+        "audio_start_frame",
+        "speech_frames",
         "timing_source"
       ],
       "title": "TimelineScene",
@@ -1344,7 +1437,9 @@
         }
       },
       "required": [
-        "title"
+        "template",
+        "title",
+        "subtitle"
       ],
       "title": "TitleVisual",
       "type": "object"
@@ -1400,7 +1495,9 @@
       },
       "required": [
         "id",
-        "label"
+        "label",
+        "icon",
+        "doctype"
       ],
       "title": "WorkflowStep",
       "type": "object"
@@ -1428,6 +1525,7 @@
         }
       },
       "required": [
+        "template",
         "heading",
         "steps"
       ],
@@ -1479,7 +1577,11 @@
       },
       "required": [
         "title",
-        "description"
+        "description",
+        "tags",
+        "category_id",
+        "default_language",
+        "privacy_status"
       ],
       "title": "YouTubeMetadata",
       "type": "object"
@@ -1493,11 +1595,36 @@
     },
     "timeline": {
       "$ref": "#/$defs/Timeline"
+    },
+    "subtitles": {
+      "items": {
+        "$ref": "#/$defs/SubtitleCue"
+      },
+      "title": "Subtitles",
+      "type": "array"
+    },
+    "burn_subtitles": {
+      "default": false,
+      "title": "Burn Subtitles",
+      "type": "boolean"
+    },
+    "recordings": {
+      "description": "recording_id -> file under video/public/recordings/ (Phase 8).",
+      "patternProperties": {
+        "^[a-z0-9][a-z0-9_\\-]{0,63}$": {
+          "type": "string"
+        }
+      },
+      "title": "Recordings",
+      "type": "object"
     }
   },
   "required": [
     "lesson",
-    "timeline"
+    "timeline",
+    "subtitles",
+    "burn_subtitles",
+    "recordings"
   ],
   "title": "RenderProps",
   "type": "object"

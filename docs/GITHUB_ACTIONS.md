@@ -14,15 +14,17 @@ Runs on every push to `main`, on every pull request, and on demand.
 - **Video engine:** `npm ci`, a check that the generated TS types match the schema, `tsc`,
   bidi unit tests, and a Remotion webpack bundle.
 
-### `Render brand preview` (`.github/workflows/render-preview.yml`)
-Runs when `video/**` changes on `main`, or manually (**Actions → Render brand preview → Run workflow**).
+### `Render preview` (`.github/workflows/render-preview.yml`)
+Runs when the video engine, the fixtures or the timing code change on `main`, or manually
+(**Actions → Render preview → Run workflow**).
 
 1. Renders `BrandBoard` (PNG), which doubles as the Urdu rendering test card.
-2. Renders `SeriesOpener` (7 s, 1080p30, H.264, yuv420p).
-3. Runs `evf qa-video` (resolution, fps, codec, pixel format, duration, size) and fails the job if
-   anything is off.
-4. Builds a 1-frame-per-second contact sheet.
-5. Uploads everything as the artifact `brand-preview-<sha>` (kept 14 days). The QA report appears
+2. Renders `SeriesOpener` (7 s) and runs QA on it.
+3. Renders the **scene gallery**: every scene template, with burned-in Urdu subtitles, at 1080p30.
+   It records the render time and runs `evf qa-video`, which checks the duration against the timeline.
+4. `evf qa-stills` extracts one review still per scene, taken once every element is on screen, and
+   builds a contact sheet.
+5. Uploads everything as `render-preview-<sha>` (kept 14 days). QA reports and render time appear
    in the run summary.
 
 **To review:** open the run, scroll to **Artifacts**, download, and unzip.
