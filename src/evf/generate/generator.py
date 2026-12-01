@@ -44,6 +44,7 @@ from evf.generate.prompt import (
 from evf.schemas.common import BilingualText, Identifier, UrduText
 from evf.schemas.course import Course
 from evf.schemas.lesson import (
+    MAX_QUOTE_CHARS,
     BulletListVisual,
     ChapterVisual,
     Claim,
@@ -60,7 +61,7 @@ from evf.schemas.lesson import (
     YouTubeMetadata,
 )
 from evf.sources.fetch import SourceDoc
-from evf.sources.quotes import quote_in_source
+from evf.sources.quotes import closest_passage, quote_in_source, snap_quote
 from evf.text.urdu import estimate_speech_seconds, normalize_urdu, urdu_ratio
 from evf.validation import (
     MAX_ONSCREEN_UR_CHARS,
@@ -328,8 +329,36 @@ def plan_problems(plan: LessonPlan, brief: LessonBrief) -> list[str]:
     return problems
 
 
+def _check_quotes(claim: Claim, cited: list[SourceDoc], notes: list[str] | None) -> list[str]:
+    """Problems with a documented claim's quotes. A near miss (a word or two off)
+    is replaced by the page's exact wording and noted for the human reviewer;
+    for anything else the problem names the closest passage, for the repair."""
+    problems: list[str] = []
+    for i, quote in enumerate(claim.quotes):
+        if any(quote_in_source(quote, doc) for doc in cited):
+            continue
+        snapped = snap_quote(quote, cited, MAX_QUOTE_CHARS)
+        if snapped is not None:
+            claim.quotes[i] = snapped
+            if notes is not None:
+                notes.append(
+                    f"quote corrected to the page's exact wording: {quote!r} -> {snapped!r}"
+                )
+            continue
+        problem = f"quote not found word for word in the source: {quote!r}"
+        near = closest_passage(quote, cited)
+        if near is not None and near[1] >= 0.5:
+            problem += f"; the closest text on the page is: {near[0]!r}"
+        problems.append(problem)
+    return problems
+
+
 def scene_problems(
-    scene: Scene, source_ids: Mapping[str, SourceDoc], *, template: str
+    scene: Scene,
+    source_ids: Mapping[str, SourceDoc],
+    *,
+    template: str,
+    notes: list[str] | None = None,
 ) -> list[str]:
     problems: list[str] = []
     text = scene.narration.text
@@ -360,9 +389,7 @@ def scene_problems(
             problems.append(f"documented claim has no verbatim quote: {claim.text!r}")
             continue
         cited = [source_ids[i] for i in claim.source_ids]
-        for quote in claim.quotes:
-            if not any(quote_in_source(quote, doc) for doc in cited):
-                problems.append(f"quote not found word for word in the source: {quote!r}")
+        problems += _check_quotes(claim, cited, notes)
     return problems
 
 
@@ -399,6 +426,7 @@ class LessonGenerator:
         self.llm = llm
         self.log = log
         self.repairs = 0
+        self.notes: list[str] = []  # for the human reviewer
         self.questions: dict[str, QuizQuestion] = {}  # quiz scene id -> its question
 
     # ---- one request with up to MAX_REPAIRS follow-ups
@@ -508,7 +536,11 @@ class LessonGenerator:
                 return None, [f"the output is not valid JSON: {exc}"]
             except ValidationError as exc:
                 return None, _validation_messages(exc)
-            return scene, scene_problems(scene, source_ids, template=planned.template)
+            notes: list[str] = []
+            problems = scene_problems(scene, source_ids, template=planned.template, notes=notes)
+            if not problems:
+                self.notes += [f"scene {planned.scene_id}: {n}" for n in notes]
+            return scene, problems
 
         return self._with_repairs(
             planned.scene_id,
@@ -523,6 +555,7 @@ class LessonGenerator:
     # ---- whole lesson
     def generate(self, brief: LessonBrief) -> GenerationResult:
         self.repairs = 0
+        self.notes = []
         self.questions = {}
         source_ids = {sid: doc for sid, doc in brief.sources}
         self.log("plan: requesting the lesson outline")
@@ -587,7 +620,7 @@ class LessonGenerator:
     ) -> GenerationResult:
         narration = " ".join(s.narration.text for s in scenes)
         glossary = [g for g in plan.glossary if mentions_term(narration, g.term)]
-        warnings = [
+        warnings = list(self.notes) + [
             f"glossary term {g.term!r} was never spoken, so it was dropped"
             for g in plan.glossary
             if g not in glossary

@@ -39,7 +39,13 @@ from evf.schemas.course import LessonStatus, load_course
 from evf.schemas.course_edit import set_lesson_status
 from evf.schemas.lesson import Lesson
 from evf.sources.fetch import SourceDoc, SourceFetchError, fetch_source, parse_markdown_page
-from evf.sources.quotes import normalize_for_match, quote_in_source, quote_problems
+from evf.sources.quotes import (
+    closest_passage,
+    normalize_for_match,
+    quote_in_source,
+    quote_problems,
+    snap_quote,
+)
 
 COURSE_PATH = REPO_ROOT / "content" / "course" / "course.yaml"
 S02E01 = REPO_ROOT / "content" / "lessons" / "S02E01" / "lesson.json"
@@ -105,6 +111,44 @@ def test_quotes_match_across_a_word_the_page_splits() -> None:
     )
     assert quote_in_source("Yes. Create multiple Delivery Notes.", doc)
     assert not quote_in_source("Yes. Create several Delivery Notes.", doc)
+
+
+def _selling_doc(markdown: str) -> SourceDoc:
+    return SourceDoc(
+        url="https://docs.frappe.io/erpnext/selling",
+        title="Selling",
+        updated=None,
+        retrieved_on="2026-12-02",
+        sha256="0" * 64,
+        markdown=markdown,
+    )
+
+
+def test_near_miss_quote_snaps_to_the_page_wording() -> None:
+    # Real case from S02E02 run 46763258910: the model wrote "and" for ", then".
+    doc = _selling_doc(
+        "### Reports and analytics\n\nThe workspace includes reports. Start with "
+        "[Sales Reports](/erpnext/sales-reports), then select the report that matches the "
+        "question you need to answer.\n\n## Good practices\n"
+    )
+    tail = "select the report that matches the question you need to answer."
+    near = f"Start with Sales Reports and {tail}"
+    exact = f"Start with Sales Reports, then {tail}"
+    assert not quote_in_source(near, doc)
+    assert snap_quote(near, [doc], 300) == exact
+    assert quote_in_source(exact, doc)
+    # far from anything on the page: no snap
+    assert snap_quote("ERPNext is free forever", [doc], 300) is None
+    # too long for the schema: no snap
+    assert snap_quote(near, [doc], 50) is None
+
+
+def test_snap_never_flips_a_negation() -> None:
+    doc = _selling_doc("You can close an undelivered balance when the customer requires it.")
+    flipped = "You cannot close an undelivered balance when the customer requires it."
+    assert snap_quote(flipped, [doc], 300) is None
+    found = closest_passage(flipped, [doc])
+    assert found is not None and found[1] > 0.9
 
 
 def _lesson_dict() -> dict[str, Any]:
@@ -505,6 +549,26 @@ def test_generation_repairs_a_scene_with_an_unfound_quote() -> None:
     repair_prompt = fake.calls[4]["messages"][0]["content"]
     assert "quote not found word for word" in repair_prompt
     assert "ERPNext is free forever" in repair_prompt
+
+
+def test_generation_corrects_a_near_miss_quote_without_a_repair() -> None:
+    scenes = _scene_outputs()
+    i, claim = next(
+        (i, c) for i, s in enumerate(scenes) for c in s["claims"] if c["kind"] == "documented"
+    )
+    exact = claim["quotes"][0]
+    words = exact.split()
+    assert len(words) >= 12, "needs a long quote so one dropped word stays a near miss"
+    claim["quotes"][0] = " ".join(words[:5] + words[6:])  # drop one word
+    fake = FakeGroq(_responder(_plan_from_s02e01(), scenes))
+    llm, _ = _llm(fake)
+    result = LessonGenerator(llm).generate(_brief())
+    assert result.ok, result.problems
+    assert result.repairs == 0
+    assert result.lesson is not None
+    fixed = [q for c in result.lesson.scenes[i].claims for q in c.quotes]
+    assert normalize_for_match(exact) in [normalize_for_match(q) for q in fixed]
+    assert any("quote corrected to the page's exact wording" in w for w in result.warnings)
 
 
 def test_generation_gives_up_and_writes_nothing() -> None:

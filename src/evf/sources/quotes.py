@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from difflib import SequenceMatcher
+from itertools import pairwise
 
 from evf.schemas.lesson import ClaimKind, Lesson
 from evf.sources.fetch import SourceDoc
@@ -36,6 +38,66 @@ def quote_in_source(quote: str, doc: SourceDoc) -> bool:
     if needle in hay:
         return True
     return _SPACE.sub("", needle) in _SPACE.sub("", hay)
+
+
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+_BLOCK_PREFIX = re.compile(r"^\s*(?:#{1,6}\s+|[-*+]\s+|\d+[.)]\s+|>\s*|\|)")
+_NEGATIONS = frozenset(
+    {"not", "no", "never", "cannot", "can't", "don't", "doesn't", "isn't", "aren't", "won't"}
+    | {"shouldn't", "without", "none"}
+)
+SNAP_MIN_RATIO = 0.9
+
+
+def _plain(text: str) -> str:
+    """Like normalize_for_match but keeps case, so the result can be quoted."""
+    text = _LINK.sub(r"\1", text)
+    text = _MARKUP.sub("", text)
+    return _SPACE.sub(" ", text.translate(_QUOTES)).strip()
+
+
+def source_passages(doc: SourceDoc) -> list[str]:
+    """Quotable passages of a page: each sentence, and each pair of neighbouring
+    sentences in the same paragraph, list item or table row."""
+    out: list[str] = []
+    for block in doc.markdown.split("\n"):
+        block = _plain(_BLOCK_PREFIX.sub("", block))
+        if not block:
+            continue
+        sentences = [s for s in _SENTENCE_END.split(block) if s]
+        out += sentences
+        out += [f"{a} {b}" for a, b in pairwise(sentences)]
+    return out
+
+
+def closest_passage(quote: str, docs: list[SourceDoc]) -> tuple[str, float] | None:
+    """The page passage most like the quote, with its similarity (0..1)."""
+    needle = normalize_for_match(quote)
+    best: tuple[str, float] | None = None
+    for doc in docs:
+        for passage in source_passages(doc):
+            ratio = SequenceMatcher(None, needle, passage.casefold(), autojunk=False).ratio()
+            if best is None or ratio > best[1]:
+                best = (passage, ratio)
+    return best
+
+
+def _negations(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z']+", text.casefold()) if w in _NEGATIONS}
+
+
+def snap_quote(quote: str, docs: list[SourceDoc], max_chars: int) -> str | None:
+    """The page's exact wording for a quote that is a near miss (a word or two
+    changed), or None. Never snaps across a change in negation."""
+    found = closest_passage(quote, docs)
+    if found is None:
+        return None
+    passage, ratio = found
+    if ratio < SNAP_MIN_RATIO or len(passage) > max_chars:
+        return None
+    if _negations(passage) != _negations(quote):
+        return None
+    return passage
 
 
 def quote_problems(lesson: Lesson, docs: Mapping[str, SourceDoc]) -> list[str]:
