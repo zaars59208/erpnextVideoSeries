@@ -23,7 +23,7 @@ the results in Cloudflare R2 and prepares YouTube uploads that need human approv
 | 2 | Professional Remotion template (all scene components) | **Done** |
 | 3 | Hand-written sample lesson S02E01 (Al-Madina Auto Parts) | **Done** (approved) |
 | 4 | Render the sample in GitHub Actions + QA | **Done** |
-| 5 | Doc extraction + Claude Urdu script generation | **Done** (needs your API key to run) |
+| 5 | Doc extraction + Urdu script generation (Groq, free plan) | **Done** (needs the `GROQ_API_KEY` secret) |
 | 6 | Narration (Azure TTS / own voice) + subtitles | Next |
 | 7 | Cloudflare R2 storage | Planned |
 | 8 | Real ERPNext demo recordings (Playwright) | Planned |

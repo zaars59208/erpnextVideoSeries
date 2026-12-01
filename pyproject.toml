@@ -19,7 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # Installed only by the workflows/phases that need them, keeping the core light.
-ai = ["anthropic>=2.15,<3"]                                         # Phase 5
+ai = ["groq>=1.7,<2"]                                               # Phase 5 (Groq free plan)
 storage = ["boto3>=1.35"]                                             # Phase 7 (R2 is S3-compatible)
 publish = ["google-api-python-client>=2.150", "google-auth-oauthlib>=1.2"]  # Phase 9
 demo = ["playwright>=1.48"]                                           # Phase 8

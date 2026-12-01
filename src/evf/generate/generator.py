@@ -1,81 +1,197 @@
-"""Generate a lesson script with Claude, then check it like a reviewer would.
+"""Generate a lesson script with Groq in small steps, checking each step like a reviewer.
 
-Flow: fetched official pages -> one Claude request with the lesson JSON schema as
-structured output -> schema validation, editorial checks, verbatim-quote checks and
-catalogue consistency -> if anything fails, the problems go back to Claude in the
-same conversation (at most MAX_REPAIRS times). The result is a *draft*: it is
-written with status `script_draft` and only a human can approve it.
+Flow (each request stays inside the free plan's 8,000 tokens per minute):
+
+1. plan    one request -> outline, objectives, glossary, quiz, YouTube text, and a brief
+           plus the cited source sections for every scene. Checked; repaired up to twice.
+2. scenes  one request per scene, in order. Each scene is checked on its own (schema, Urdu
+           letters, narration length, on-screen length, claims, verbatim quotes against the
+           official page) and repaired up to twice.
+3. lesson  code assembles the lesson: ids, titles, sources, chapter/quiz/outro visuals, the
+           YouTube footer and privacy are set by code, never by the model. Then the full
+           lesson checks run. Errors block; warnings go to the human reviewer.
+
+The result is a *draft*: it is written with status `script_draft`; only a human approves it.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, TypeVar, get_args
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model, model_validator
 
-from evf.generate.prompt import LessonBrief, repair_prompt, system_prompt, user_prompt
+from evf.generate.llm import GroqJSON, OutputError, Usage
+from evf.generate.prompt import (
+    REFERENCE_LESSON,
+    LessonBrief,
+    SceneContext,
+    estimate_tokens,
+    plan_prompt,
+    plan_repair_prompt,
+    reference_outline,
+    scene_prompt,
+    scene_repair_prompt,
+    sources_for_plan,
+    sources_for_scene,
+    split_sections,
+    youtube_description,
+)
+from evf.schemas.common import BilingualText, Identifier, UrduText
 from evf.schemas.course import Course
-from evf.schemas.lesson import Lesson, OutroVisual
+from evf.schemas.lesson import (
+    BulletListVisual,
+    ChapterVisual,
+    Claim,
+    ClaimKind,
+    Difficulty,
+    GlossaryTerm,
+    Lesson,
+    Narration,
+    OutroVisual,
+    QuizQuestion,
+    QuizVisual,
+    Scene,
+    Visual,
+    YouTubeMetadata,
+)
 from evf.sources.fetch import SourceDoc
-from evf.sources.quotes import quote_problems
-from evf.validation import check_lesson
+from evf.sources.quotes import quote_in_source
+from evf.text.urdu import estimate_speech_seconds, normalize_urdu, urdu_ratio
+from evf.validation import (
+    MAX_ONSCREEN_UR_CHARS,
+    MAX_SCENE_NARRATION_S,
+    Severity,
+    check_lesson,
+    mentions_term,
+)
 
 MAX_REPAIRS = 2
 DEFAULT_DURATION_S = 360
+DURATION_SLACK = 0.20
 
-# USD per million tokens for claude-opus-5-5, from Anthropic's model documentation,
-# checked 2026-12-01. Cache writes (5-minute) cost 1.25x input; cache reads 0.05x.
-PRICES_PER_MTOK: dict[str, dict[str, float]] = {
-    "claude-opus-5-5": {"input": 4.0, "output": 20.0, "cache_write": 5.0, "cache_read": 0.20},
-}
+# Output budgets per request. Prompt + output must stay under the per-minute limit.
+PLAN_MAX_OUTPUT = 5_000  # capped further by the room the prompt leaves
+PLAN_EFFORT = "low"  # an outline needs little reasoning; scenes use the chosen effort
+MAX_MIN_DURATION_S = 12.0  # scene floor; real timing follows the narration
+INTRO_CHAPTER = BilingualText(ur="تعارف", en="Introduction")
+QUIZ_CHAPTER = BilingualText(ur="سوالات اور خلاصہ", en="Quiz & Summary")
+SCENE_MAX_OUTPUT = 3_200
+PLAN_SOURCE_BUDGET = 1_800  # tokens of source text in the plan prompt
+SCENE_SOURCE_BUDGET = 1_500
+MIN_REPAIR_OUTPUT = 1_500
+FRESH_OUTPUT_ROOM = 3_800  # below this, repairs drop the echoed previous output
+
+T = TypeVar("T")
 
 
 class GenerationError(Exception):
     pass
 
 
-@dataclass
-class Usage:
-    input_tokens: int = 0
-    output_tokens: int = 0
-    cache_write_tokens: int = 0
-    cache_read_tokens: int = 0
+TemplateName = Literal[
+    "intro",
+    "chapter",
+    "title",
+    "bullet_list",
+    "comparison",
+    "workflow",
+    "diagram",
+    "business_example",
+    "dashboard",
+    "quiz",
+    "summary",
+    "outro",
+]
 
-    def add(self, usage: Any) -> None:
-        self.input_tokens += int(getattr(usage, "input_tokens", 0) or 0)
-        self.output_tokens += int(getattr(usage, "output_tokens", 0) or 0)
-        self.cache_write_tokens += int(getattr(usage, "cache_creation_input_tokens", 0) or 0)
-        self.cache_read_tokens += int(getattr(usage, "cache_read_input_tokens", 0) or 0)
 
-    def cost_usd(self, model: str) -> float | None:
-        price = PRICES_PER_MTOK.get(model)
-        if price is None:
-            return None
-        return (
-            self.input_tokens * price["input"]
-            + self.output_tokens * price["output"]
-            + self.cache_write_tokens * price["cache_write"]
-            + self.cache_read_tokens * price["cache_read"]
-        ) / 1_000_000
+class _Out(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class _PlanOut(BaseModel):
+    # The plan is our own intermediate format: stray keys the model adds are ignored.
+    # Lesson content (scenes) stays strict.
+    model_config = ConfigDict(extra="ignore", str_strip_whitespace=True)
+
+
+class PlannedScene(_PlanOut):
+    scene_id: Identifier
+    template: TemplateName
+    chapter_title: BilingualText | None = None
+    brief: str = Field(min_length=3, max_length=500)
+    sections: list[str] = Field(default_factory=list)
+    seconds: int = Field(ge=3, le=70)
+
+
+class LessonPlan(_PlanOut):
+    summary: UrduText
+    difficulty: Difficulty = Difficulty.BEGINNER
+    learning_objectives: list[BilingualText] = Field(min_length=1, max_length=8)
+    glossary: list[GlossaryTerm] = Field(default_factory=list, max_length=6)
+    youtube_title: str = Field(min_length=1, max_length=100)
+    youtube_description_ur: str = Field(min_length=1, max_length=1500)
+    youtube_description_en: str = Field(min_length=1, max_length=1500)
+    youtube_tags: list[str] = Field(min_length=1, max_length=15)
+    scenes: list[PlannedScene] = Field(min_length=5, max_length=30)
+
+
+class QuizSceneOut(_Out):
+    """A quiz scene writes its own question; the visual (question_index) is set by code."""
+
+    narration: Narration
+    question: QuizQuestion
+    claims: list[Claim] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _coerce_explanation(cls, data: Any) -> Any:
+        """Models sometimes give the explanation as {ur, en}; the schema wants Urdu."""
+        q = data.get("question") if isinstance(data, dict) else None
+        exp = q.get("explanation") if isinstance(q, dict) else None
+        if isinstance(exp, dict) and isinstance(exp.get("ur"), str):
+            q["explanation"] = exp["ur"]  # type: ignore[index]
+        return data
+
+
+@cache
+def scene_output_model(template: str) -> type[BaseModel]:
+    if template == "quiz":
+        return QuizSceneOut
+    visual_cls = next(
+        cls
+        for cls in get_args(get_args(Visual)[0])
+        if cls.model_fields["template"].default == template
+    )
+    model: type[BaseModel] = create_model(
+        f"Scene_{template}",
+        __base__=_Out,
+        narration=(Narration, ...),
+        visual=(visual_cls, ...),
+        claims=(list[Claim], Field(default_factory=list)),
+    )
+    return model
 
 
 @dataclass
 class GenerationResult:
     lesson: Lesson | None
-    attempts: int
     usage: Usage
     model: str
     problems: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    repairs: int = 0
 
     @property
     def ok(self) -> bool:
         return self.lesson is not None and not self.problems
 
 
+# --------------------------------------------------------------------------- brief
 def build_brief(
     course: Course,
     lesson_id: str,
@@ -113,148 +229,436 @@ def build_brief(
     )
 
 
-def lesson_output_schema() -> dict[str, Any]:
-    from anthropic import transform_schema
+# --------------------------------------------------------------------------- checks
+def _validation_messages(exc: ValidationError, prefix: str = "schema") -> list[str]:
+    out = []
+    for err in exc.errors()[:20]:
+        loc = ".".join(str(p) for p in err["loc"])
+        out.append(f"{prefix}: {loc}: {err['msg']}")
+    return out
 
-    return transform_schema(Lesson.model_json_schema(mode="validation"))
 
-
-def _response_text(message: Any) -> str:
-    stop = getattr(message, "stop_reason", None)
-    if stop == "refusal":
-        raise GenerationError("Claude declined to write this lesson (stop_reason=refusal)")
-    if stop == "max_tokens":
-        raise GenerationError("the response hit max_tokens before the lesson was complete")
-    text = "".join(
-        getattr(b, "text", "") for b in message.content if getattr(b, "type", "") == "text"
+def _youtube(plan: LessonPlan, brief: LessonBrief) -> YouTubeMetadata:
+    return YouTubeMetadata(
+        title=plan.youtube_title,
+        description=youtube_description(
+            plan.youtube_description_ur,
+            plan.youtube_description_en,
+            [doc.url for _, doc in brief.sources],
+        ),
+        tags=plan.youtube_tags,
+        privacy_status="private",
     )
-    if not text.strip():
-        raise GenerationError("the response contained no lesson JSON")
-    return text
 
 
-def _extract_json(text: str) -> Any:
-    text = text.strip()
+FIXED_LENGTH_TEMPLATES = frozenset({"intro", "chapter", "quiz", "outro"})
+MAX_SCALED_SCENE_S = 40  # longer scenes carry too much; the plan needs more scenes instead
+
+
+def normalize_plan(plan: LessonPlan, target_s: int) -> None:
+    """Fixes that need no model.
+
+    - The intro always starts the first chapter.
+    - With fewer than 3 chapters, the first quiz starts a "Quiz & Summary" chapter (as in S02E01).
+    - Scene lengths are scaled so they add up to the target (models are poor at sums); intro,
+      chapter, quiz and outro keep their lengths.
+    """
+    first = plan.scenes[0]
+    if first.template == "intro" and first.chapter_title is None:
+        first.chapter_title = INTRO_CHAPTER
+    if sum(1 for s in plan.scenes if s.chapter_title is not None) < 3:
+        quiz = next((s for s in plan.scenes if s.template == "quiz"), None)
+        if quiz is not None and quiz.chapter_title is None:
+            quiz.chapter_title = QUIZ_CHAPTER
+    fixed = sum(s.seconds for s in plan.scenes if s.template in FIXED_LENGTH_TEMPLATES)
+    flexible = [s for s in plan.scenes if s.template not in FIXED_LENGTH_TEMPLATES]
+    current = sum(s.seconds for s in flexible)
+    if flexible and current > 0 and abs(fixed + current - target_s) > target_s * 0.05:
+        factor = max(target_s - fixed, len(flexible) * 8) / current
+        for s in flexible:
+            s.seconds = max(6, min(MAX_SCALED_SCENE_S, round(s.seconds * factor)))
+
+
+def plan_problems(plan: LessonPlan, brief: LessonBrief) -> list[str]:
+    problems: list[str] = []
+    scenes = plan.scenes
+    if scenes[0].template != "intro":
+        problems.append("the first scene must use the intro template")
+    if scenes[-1].template != "outro":
+        problems.append("the last scene must use the outro template")
+    ids = [s.scene_id for s in scenes]
+    if len(ids) != len(set(ids)):
+        problems.append("scene_id values must be unique")
+    if scenes[0].chapter_title is None:
+        problems.append("the intro scene must have a chapter_title (it starts chapter 1)")
+    for s in scenes[1:]:
+        if s.template == "chapter" and s.chapter_title is None:
+            problems.append(f"{s.scene_id}: a chapter scene needs a chapter_title")
+    chapters = sum(1 for s in scenes if s.chapter_title is not None)
+    if not 3 <= chapters <= 6:
+        problems.append(f"plan has {chapters} chapters; use 3 to 6")
+
+    quizzes = sum(1 for s in scenes if s.template == "quiz")
+    if not 1 <= quizzes <= 3:
+        problems.append(f"plan has {quizzes} quiz scenes; use 1 to 3")
+    if len(scenes) >= 3 and [s.template for s in scenes[-2:]] != ["summary", "outro"]:
+        problems.append("the last two scenes must be summary then outro")
+
+    total = sum(s.seconds for s in scenes)
+    target = brief.duration_target_s
+    if abs(total - target) > target * DURATION_SLACK:
+        problems.append(
+            f"scene seconds add up to {total}; aim for about {target}. Add content scenes "
+            "(one idea each, about 20 seconds) rather than making scenes longer"
+        )
+
+    refs = {sec.ref for sid, doc in brief.sources for sec in split_sections(sid, doc.markdown)}
+    for s in scenes:
+        unknown = [r for r in s.sections if r not in refs]
+        if unknown:
+            problems.append(f"{s.scene_id}: unknown section refs {unknown}")
+    if not any(s.sections for s in scenes):
+        problems.append("no scene cites a source section; the lesson must teach from the source")
+    if not 2 <= len(plan.glossary) <= 5:
+        problems.append("glossary needs 2 to 5 terms")
+    try:
+        _youtube(plan, brief)
+    except ValidationError as exc:
+        problems += _validation_messages(exc, "youtube")
+    return problems
+
+
+def scene_problems(
+    scene: Scene, source_ids: Mapping[str, SourceDoc], *, template: str
+) -> list[str]:
+    problems: list[str] = []
+    text = scene.narration.text
+    ratio = urdu_ratio(text)
+    if ratio < 0.5:
+        problems.append(f"only {ratio:.0%} of narration letters are Urdu; write more in Urdu")
+    est = estimate_speech_seconds(text)
+    if est > MAX_SCENE_NARRATION_S:
+        problems.append(f"narration is about {est:.0f}s; keep it under {MAX_SCENE_NARRATION_S}s")
+    v = scene.visual
+    if isinstance(v, BulletListVisual):
+        for i, b in enumerate(v.bullets):
+            if len(b.text.ur) > MAX_ONSCREEN_UR_CHARS:
+                problems.append(
+                    f"bullet {i + 1} Urdu text is {len(b.text.ur)} characters; keep it under "
+                    f"{MAX_ONSCREEN_UR_CHARS}"
+                )
+    for claim in scene.claims:
+        unknown = [i for i in claim.source_ids if i not in source_ids]
+        if unknown:
+            problems.append(f"claim cites unknown source id(s) {unknown}; use {sorted(source_ids)}")
+            continue
+        if claim.kind is not ClaimKind.DOCUMENTED:
+            continue
+        if template in ("business_example", "dashboard"):
+            problems.append("Al-Madina scenes make only 'example' claims, never 'documented'")
+        if not claim.quotes:
+            problems.append(f"documented claim has no verbatim quote: {claim.text!r}")
+            continue
+        cited = [source_ids[i] for i in claim.source_ids]
+        for quote in claim.quotes:
+            if not any(quote_in_source(quote, doc) for doc in cited):
+                problems.append(f"quote not found word for word in the source: {quote!r}")
+    return problems
+
+
+# --------------------------------------------------------------------------- examples
+@cache
+def _reference_scenes() -> dict[str, dict[str, Any]]:
+    data = json.loads(REFERENCE_LESSON.read_text(encoding="utf-8"))
+    out: dict[str, dict[str, Any]] = {}
+    for s in data["scenes"]:
+        template = s["visual"]["template"]
+        if template in out:
+            continue
+        claims = [
+            {**c, "source_ids": ["src1"]} if c.get("source_ids") else c for c in s.get("claims", [])
+        ]
+        if template == "quiz":
+            question = data["quiz"][s["visual"]["question_index"]]
+            out[template] = {"narration": s["narration"], "question": question, "claims": claims}
+        else:
+            out[template] = {"narration": s["narration"], "visual": s["visual"], "claims": claims}
+    return out
+
+
+def _parse_json(text: str) -> Any:
+    text = normalize_urdu(text.strip())
     if text.startswith("```"):
         text = text.split("\n", 1)[1].rsplit("```", 1)[0]
     return json.loads(text)
 
 
-def apply_authoritative_fields(data: dict[str, Any], brief: LessonBrief) -> None:
-    """Values the model must not decide: ids, catalogue titles, source metadata, privacy."""
-    data["lesson_id"] = brief.lesson_id
-    data["title"] = brief.title.model_dump()
-    data["sources"] = [
-        {
-            "id": sid,
-            "url": doc.url,
-            "title": f"ERPNext Documentation: {doc.title}",
-            "retrieved_on": brief.today,
-            "updated": doc.updated,
-            "sha256": doc.sha256,
-        }
-        for sid, doc in brief.sources
-    ]
-    youtube = data.get("youtube")
-    if isinstance(youtube, dict):
-        youtube["privacy_status"] = "private"
-
-
-def review_problems(lesson: Lesson, brief: LessonBrief, docs: Mapping[str, SourceDoc]) -> list[str]:
-    problems = [str(i) for i in check_lesson(lesson)]
-    problems += quote_problems(lesson, docs)
-    outro = lesson.scenes[-1].visual
-    if isinstance(outro, OutroVisual):
-        if brief.next_lesson is None:
-            if outro.next_lesson_id:
-                problems.append("outro: there is no next lesson; omit next_lesson_id")
-        else:
-            nid, ntitle = brief.next_lesson
-            if outro.next_lesson_id != nid or outro.next_lesson_title != ntitle:
-                problems.append(
-                    f"outro: next_lesson_id must be {nid} with title "
-                    f"{json.dumps(ntitle.model_dump(), ensure_ascii=False)}"
-                )
-    used = {s.visual.template for s in lesson.scenes}
-    for banned in ("screen_recording", "code_explanation"):
-        if banned in used:
-            problems.append(f"do not use the {banned} template yet")
-    return problems
-
-
-def _validation_messages(exc: ValidationError) -> list[str]:
-    out = []
-    for err in exc.errors()[:30]:
-        loc = ".".join(str(p) for p in err["loc"])
-        out.append(f"schema: {loc}: {err['msg']}")
-    return out
-
-
+# --------------------------------------------------------------------------- generator
 class LessonGenerator:
-    def __init__(
+    def __init__(self, llm: GroqJSON, *, log: Callable[[str], None] = lambda _m: None) -> None:
+        self.llm = llm
+        self.log = log
+        self.repairs = 0
+        self.questions: dict[str, QuizQuestion] = {}  # quiz scene id -> its question
+
+    # ---- one request with up to MAX_REPAIRS follow-ups
+    def _with_repairs(
         self,
-        client: Any,  # anthropic.Anthropic, or a test double with messages.stream()
+        label: str,
+        prompt: str,
         *,
-        model: str,
-        effort: str = "high",
-        max_tokens: int = 64_000,
-        structured: bool = True,
-    ) -> None:
-        self.client = client
-        self.model = model
-        self.effort = effort
-        self.max_tokens = max_tokens
-        self.structured = structured
-
-    def _request(self, messages: list[dict[str, Any]]) -> Any:
-        output_config: dict[str, Any] = {"effort": self.effort}
-        if self.structured:
-            output_config["format"] = {"type": "json_schema", "schema": lesson_output_schema()}
-        with self.client.messages.stream(
-            model=self.model,
-            max_tokens=self.max_tokens,
-            system=[
-                {"type": "text", "text": system_prompt(), "cache_control": {"type": "ephemeral"}}
-            ],
-            messages=messages,
-            output_config=output_config,
-        ) as stream:
-            return stream.get_final_message()
-
-    def generate(self, brief: LessonBrief) -> GenerationResult:
-        docs = {doc.url: doc for _, doc in brief.sources}
-        usage = Usage()
-        messages: list[dict[str, Any]] = [{"role": "user", "content": user_prompt(brief)}]
-        lesson: Lesson | None = None
+        schema: dict[str, Any],
+        name: str,
+        max_output: int,
+        check: Callable[[str], tuple[T | None, list[str]]],
+        repair: Callable[[list[str], str], str],
+        effort: str | None = None,
+    ) -> tuple[T | None, list[str]]:
         problems: list[str] = []
-        for attempt in range(1, MAX_REPAIRS + 2):
-            message = self._request(messages)
-            usage.add(getattr(message, "usage", None))
-            lesson, problems = self._check(_response_text(message), brief, docs)
-            if lesson is not None and not problems:
-                return GenerationResult(lesson, attempt, usage, self.model)
-            if attempt <= MAX_REPAIRS:
-                messages += [
-                    {"role": "assistant", "content": message.content},
-                    {"role": "user", "content": repair_prompt(problems)},
-                ]
-        return GenerationResult(lesson, MAX_REPAIRS + 1, usage, self.model, problems)
+        value: T | None = None
+        current = prompt
+        for attempt in range(MAX_REPAIRS + 1):
+            if attempt:
+                self.repairs += 1
+                self.log(f"{label}: repair {attempt}: {'; '.join(problems)[:600]}")
+            # Repairs carry the previous output, so give them what room is left, and ask for
+            # less reasoning: the problems to fix are spelled out.
+            budget = min(max_output, self.llm.tpm_limit - estimate_tokens(current) - 200)
+            if budget < MIN_REPAIR_OUTPUT:
+                return value, problems or ["the request is too large for the free plan"]
+            try:
+                text = self.llm.complete(
+                    current,
+                    schema=schema,
+                    name=name,
+                    max_completion_tokens=budget,
+                    reasoning_effort=effort,
+                )
+            except OutputError as exc:
+                value, problems, text = None, [str(exc)], ""
+            else:
+                value, problems = check(text)
+                if value is not None and not problems:
+                    return value, []
+            current = prompt + "\n\n" + repair(problems, text)
+            room = self.llm.tpm_limit - estimate_tokens(current) - 200
+            if room < min(max_output, FRESH_OUTPUT_ROOM):
+                # Echoing the previous output would leave too little room to answer.
+                current = prompt + "\n\n" + repair(problems, "")
+            effort = "low"
+        return value, problems
 
-    def _check(
-        self, text: str, brief: LessonBrief, docs: Mapping[str, SourceDoc]
-    ) -> tuple[Lesson | None, list[str]]:
+    # ---- plan
+    def make_plan(self, brief: LessonBrief) -> tuple[LessonPlan | None, list[str]]:
+        prompt = plan_prompt(
+            brief, sources_for_plan(brief.sources, PLAN_SOURCE_BUDGET), reference_outline()
+        )
+
+        def check(text: str) -> tuple[LessonPlan | None, list[str]]:
+            try:
+                plan = LessonPlan.model_validate(_parse_json(text))
+            except json.JSONDecodeError as exc:
+                return None, [f"the output is not valid JSON: {exc}"]
+            except ValidationError as exc:
+                return None, _validation_messages(exc)
+            normalize_plan(plan, brief.duration_target_s)
+            return plan, plan_problems(plan, brief)
+
+        return self._with_repairs(
+            "plan",
+            prompt,
+            schema=LessonPlan.model_json_schema(),
+            name="lesson_plan",
+            max_output=PLAN_MAX_OUTPUT,
+            check=check,
+            repair=plan_repair_prompt,
+            effort=PLAN_EFFORT,
+        )
+
+    # ---- one scene
+    def make_scene(
+        self,
+        ctx: SceneContext,
+        planned: PlannedScene,
+        fix: Callable[[Scene], Scene],
+        source_ids: Mapping[str, SourceDoc],
+    ) -> tuple[Scene | None, list[str]]:
+        model = scene_output_model(planned.template)
+
+        def check(text: str) -> tuple[Scene | None, list[str]]:
+            try:
+                out = model.model_validate(_parse_json(text))
+                if isinstance(out, QuizSceneOut):
+                    # The visual is replaced by the fixer; keep the question for lesson.quiz.
+                    self.questions[planned.scene_id] = out.question
+                    visual: Any = QuizVisual(question_index=0)
+                else:
+                    visual = out.visual  # type: ignore[attr-defined]
+                scene = fix(
+                    Scene(
+                        scene_id=planned.scene_id,
+                        chapter_title=planned.chapter_title,
+                        narration=out.narration,  # type: ignore[attr-defined]
+                        visual=visual,
+                        claims=out.claims,  # type: ignore[attr-defined]
+                        min_duration_s=min(float(planned.seconds), MAX_MIN_DURATION_S),
+                    )
+                )
+            except json.JSONDecodeError as exc:
+                return None, [f"the output is not valid JSON: {exc}"]
+            except ValidationError as exc:
+                return None, _validation_messages(exc)
+            return scene, scene_problems(scene, source_ids, template=planned.template)
+
+        return self._with_repairs(
+            planned.scene_id,
+            scene_prompt(ctx),
+            schema=model.model_json_schema(),
+            name=f"scene_{planned.template}",
+            max_output=SCENE_MAX_OUTPUT,
+            check=check,
+            repair=scene_repair_prompt,
+        )
+
+    # ---- whole lesson
+    def generate(self, brief: LessonBrief) -> GenerationResult:
+        self.repairs = 0
+        self.questions = {}
+        source_ids = {sid: doc for sid, doc in brief.sources}
+        self.log("plan: requesting the lesson outline")
+        plan, problems = self.make_plan(brief)
+        if plan is None or problems:
+            return self._result(None, [f"plan: {p}" for p in problems])
+        self.log(f"plan: {len(plan.scenes)} scenes")
+
+        outline = [f"{s.scene_id} [{s.template}] {s.brief}" for s in plan.scenes]
+        examples = _reference_scenes()
+        objectives = [o.en or o.ur for o in plan.learning_objectives]
+        terms = [g.term for g in plan.glossary]
+        scenes: list[Scene] = []
+        chapter_no = 0
+        quiz_no = -1
+        for i, planned in enumerate(plan.scenes):
+            extras: list[str] = []
+            if planned.template == "chapter":
+                chapter_no += 1
+            if planned.template == "quiz":
+                quiz_no += 1
+                asked = [q.question.en or q.question.ur for q in self.questions.values()]
+                if asked:
+                    extras.append(
+                        "QUESTIONS ALREADY ASKED (ask something else): " + "; ".join(asked)
+                    )
+            if planned.template == "outro":
+                extras.append(
+                    f"NEXT LESSON: {brief.next_lesson[0]} {brief.next_lesson[1].ur}"
+                    if brief.next_lesson
+                    else "NEXT LESSON: none (this is the last lesson)"
+                )
+            ctx = SceneContext(
+                brief=brief,
+                objectives=objectives,
+                glossary_terms=terms,
+                outline=outline,
+                index=i,
+                scene_id=planned.scene_id,
+                template=planned.template,
+                scene_brief=planned.brief,
+                seconds=planned.seconds,
+                previous_narration=scenes[-1].narration.text if scenes else None,
+                example=examples.get(planned.template),
+                # Quiz scenes always see the source: their answer must come from it.
+                sources_text=sources_for_scene(brief.sources, planned.sections, SCENE_SOURCE_BUDGET)
+                if planned.sections or planned.template == "quiz"
+                else "",
+                extras=extras,
+            )
+            self.log(f"scene {i + 1}/{len(plan.scenes)}: {planned.scene_id} [{planned.template}]")
+            fix = _fixer(planned, chapter_no, quiz_no, brief)
+            scene, problems = self.make_scene(ctx, planned, fix, source_ids)
+            if scene is None or problems:
+                return self._result(None, [f"scene {planned.scene_id}: {p}" for p in problems])
+            scenes.append(scene)
+
+        return self._assemble(brief, plan, scenes)
+
+    def _assemble(
+        self, brief: LessonBrief, plan: LessonPlan, scenes: list[Scene]
+    ) -> GenerationResult:
+        narration = " ".join(s.narration.text for s in scenes)
+        glossary = [g for g in plan.glossary if mentions_term(narration, g.term)]
+        warnings = [
+            f"glossary term {g.term!r} was never spoken, so it was dropped"
+            for g in plan.glossary
+            if g not in glossary
+        ]
         try:
-            data = _extract_json(text)
-        except json.JSONDecodeError as exc:
-            return None, [f"the output is not valid JSON: {exc}"]
-        if not isinstance(data, dict):
-            return None, ["the output must be one JSON object (the lesson)"]
-        apply_authoritative_fields(data, brief)
-        try:
-            lesson = Lesson.model_validate(data)
+            lesson = Lesson.model_validate(
+                {
+                    "lesson_id": brief.lesson_id,
+                    "title": brief.title,
+                    "difficulty": plan.difficulty,
+                    "duration_target_s": brief.duration_target_s,
+                    "summary": plan.summary,
+                    "learning_objectives": plan.learning_objectives,
+                    "sources": [
+                        {
+                            "id": sid,
+                            "url": doc.url,
+                            "title": f"ERPNext Documentation: {doc.title}",
+                            "retrieved_on": brief.today,
+                            "updated": doc.updated,
+                            "sha256": doc.sha256,
+                        }
+                        for sid, doc in brief.sources
+                    ],
+                    "glossary": glossary,
+                    "scenes": scenes,
+                    "quiz": [
+                        self.questions[s.scene_id] for s in scenes if s.visual.template == "quiz"
+                    ],
+                    "youtube": _youtube(plan, brief),
+                }
+            )
         except ValidationError as exc:
-            return None, _validation_messages(exc)
-        return lesson, review_problems(lesson, brief, docs)
+            return self._result(None, _validation_messages(exc, "lesson"))
+        issues = check_lesson(lesson)
+        errors = [str(i) for i in issues if i.severity is Severity.ERROR]
+        warnings += [str(i) for i in issues if i.severity is Severity.WARNING]
+        return self._result(lesson, errors, warnings)
+
+    def _result(
+        self, lesson: Lesson | None, problems: list[str], warnings: list[str] | None = None
+    ) -> GenerationResult:
+        return GenerationResult(
+            lesson=lesson,
+            usage=self.llm.usage,
+            model=self.llm.model,
+            problems=problems,
+            warnings=warnings or [],
+            repairs=self.repairs,
+        )
+
+
+def _fixer(
+    planned: PlannedScene, chapter_no: int, quiz_no: int, brief: LessonBrief
+) -> Callable[[Scene], Scene]:
+    """Visual fields decided by code, not by the model."""
+
+    def fix(scene: Scene) -> Scene:
+        v = scene.visual
+        if planned.template == "chapter" and planned.chapter_title is not None:
+            v = ChapterVisual(chapter_number=chapter_no, title=planned.chapter_title)
+        elif planned.template == "quiz":
+            v = QuizVisual(question_index=quiz_no, reveal_answer=True)
+        elif isinstance(v, OutroVisual):
+            nid, ntitle = brief.next_lesson if brief.next_lesson else (None, None)
+            v = OutroVisual(
+                call_to_action=v.call_to_action, next_lesson_id=nid, next_lesson_title=ntitle
+            )
+        return scene.model_copy(update={"visual": v})
+
+    return fix
 
 
 def write_lesson(lesson: Lesson, content_dir: Path) -> Path:

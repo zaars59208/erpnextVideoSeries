@@ -13,8 +13,8 @@ the cloud workflows can run. Configure each item only when its phase arrives.
 
 | Phase | Name | Type | Value |
 |---|---|---|---|
-| 5 | `ANTHROPIC_API_KEY` | Secret | Claude API key from the Claude Console |
-| 5 | `EVF_LLM_MODEL` | Variable | `claude-opus-5-5` (default) |
+| 5 | `GROQ_API_KEY` | Secret | Groq API key from console.groq.com (free plan) |
+| 5 | `EVF_LLM_MODEL` | Variable | optional; `openai/gpt-oss-120b` (default) |
 | 6 | `EVF_AZURE_SPEECH_KEY`, `EVF_AZURE_SPEECH_REGION` | Secret / Variable | Azure AI Speech resource |
 | 6 | `EVF_TTS_VOICE` | Variable | `ur-PK-UzmaNeural` or `ur-PK-AsadNeural` |
 | 7 | `EVF_R2_ACCOUNT_ID`, `EVF_R2_BUCKET` | Variable | Cloudflare account id, bucket name |

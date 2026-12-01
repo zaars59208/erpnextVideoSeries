@@ -16,7 +16,7 @@ its own GitHub Actions workflow, so a failure in one stage never loses earlier w
 ```mermaid
 flowchart LR
     A[Official docs URL] --> B[Extract<br/>Phase 5]
-    B --> C[Generate Urdu lesson JSON<br/>Claude · Phase 5]
+    B --> C[Generate Urdu lesson JSON<br/>Groq · Phase 5]
     C --> D{{Validate<br/>schema + editorial}}
     D --> E[/Human review: script/]
     E -->|approved| F[Narration<br/>TTS or own voice · Phase 6]
@@ -54,7 +54,7 @@ flowchart LR
 | Brand system, fonts, bidi, opener, brand board | `video/src` | 1 ✅ |
 | Scene components (14 templates) + overlays + `Lesson` composition | `video/src/scenes`, `video/src/overlays`, `video/src/lesson` | 2 ✅ |
 | Doc extraction (Requests + BeautifulSoup) | `src/evf/extract` | 5 |
-| LLM generation (Claude, structured outputs) | `src/evf/generate` | 5 |
+| LLM generation (Groq, JSON-schema output) | `src/evf/generate` | 5 |
 | TTS + human voice ingest, loudness, subtitles | `src/evf/audio`, `src/evf/subtitles` | 6 |
 | ERPNext demo recorder (Playwright) | `demos/`, `src/evf/demo` | 8 |
 | YouTube publisher | `src/evf/publish` | 9 |
@@ -64,7 +64,7 @@ flowchart LR
 | Need | Choice | Reason / alternatives considered |
 |---|---|---|
 | Pipeline language | **Python 3.12+**, Pydantic v2, Typer | Strong typing and validation. The best ecosystem for scraping, LLM SDKs, Google APIs and audio. |
-| LLM | **Claude** (`claude-opus-5-5` by default, configurable) via the official `anthropic` SDK with structured JSON output | Strong long-document reasoning and multilingual writing. Structured outputs produce JSON that matches our schema, and Pydantic validates it again. The provider is isolated behind an interface. |
+| LLM | **Groq free plan**, `openai/gpt-oss-120b` by default (configurable), via the official `groq` SDK with JSON-schema output | No cost. The free plan's 8,000 tokens-per-minute cap shapes the design: a lesson is planned in one request and written one scene per request, paced by the rate-limit headers. Pydantic re-validates everything, and quotes are checked mechanically. |
 | Video engine | **Remotion 4** (React + TypeScript) | Video built from code and driven by data. Lessons are just props. Renders headless in CI. **Licence:** free for companies of up to 3 people; above that a paid company licence is required. Open-source alternatives if the licence is a problem: Motion Canvas or Revideo (MIT), at the cost of a smaller ecosystem. |
 | Animation | Remotion `spring`/`interpolate` and SVG | Framer Motion is **not** used. It runs on wall-clock time, while Remotion renders frame by frame and needs every frame to be deterministic. Remotion's own primitives are the correct tool. |
 | Fonts | **Noto Nastaliq Urdu** and **Inter** (both SIL OFL 1.1) | Nastaliq is the expected Urdu style. Both are free to use in commercial video. |
@@ -138,7 +138,7 @@ Prices were checked on **2026-12-01**. They change, so re-check them before you 
 | **GitHub Actions** | Free and unlimited standard runners for **public** repos. Private repos get the plan's included usage (the Free/Pro/Team allowance), then per-minute billing. Larger runners are always billed. [GitHub billing docs](https://docs.github.com/en/billing/concepts/product-billing/github-actions) | Render time per episode is unknown until Phase 4 measures it. Plan for about 15–40 runner-minutes per 7-minute episode. Making the repo public costs nothing. If it stays private, watch the included minutes. |
 | **Remotion licence** | Free for individuals and companies of up to 3 people. Companies above that need a company licence (from about $25 per seat per month, or $0.01 per render with a $100/month minimum on the automation plan). [remotion.dev/license](https://www.remotion.dev/docs/license) | **Action for WebPenter:** if you have more than 3 employees, buy the licence before you publish. |
 | **Cloudflare R2** | 10 GB-month free, then $0.015/GB-month. No egress fees. [R2 pricing](https://developers.cloudflare.com/r2/pricing/) | About 0.3–0.6 GB per episode with all deliverables. 100 episodes come to about 30–60 GB, or roughly **$0.30–$0.75/month**. |
-| **Claude API** | Claude Opus 5.5: $4 per million input tokens / $20 per million output tokens | A lesson draft is roughly 20–40k input tokens (docs + prompt) and 15–30k output tokens, so **well under $1 per lesson**. This will be measured in Phase 5. Prompt caching cuts the repeated system-prompt cost. |
+| **Groq API** | Free plan: $0. Limits measured 2026-12-01: 8,000 tokens per minute, 1,000 requests per day; Groq documents 200,000 tokens per day. [Groq rate limits](https://console.groq.com/docs/rate-limits) | A lesson uses roughly 80–130k tokens, so about **one lesson per day** at no cost. The paid Developer tier is only needed for more per day. |
 | **Azure TTS (Urdu)** | Billed per character. A free tier with a monthly character allowance exists. [Azure Speech pricing](https://azure.microsoft.com/pricing/details/speech/) | A 7-minute lesson is about 6k characters, so likely within the free tier at first. Confirm the ur-PK voice tier price on the pricing page. |
 | **YouTube Data API** | Free, with a daily quota (10,000 units by default). Uploads use a large share of it. | Enough for a few uploads per day. You can request more quota. |
 | **ERPNext demo** | Throw-away Docker instance: runner minutes only | No hosting cost with the recommended option. |
@@ -152,7 +152,7 @@ records its result as an artifact and/or in R2, so later stages can resume witho
 |---|---|---|---|
 | `ci.yml` | push / PR | ruff, mypy, pytest, schema drift, TS typecheck/tests, Remotion bundle | ✅ |
 | `render-preview.yml` | push to `video/**` or manual | Renders the brand board and opener, runs ffprobe QA, builds a contact sheet, uploads artifacts | ✅ |
-| `generate-lesson.yml` | `doc_url`, `lesson_id` | extract → Claude → validate → **opens a PR** with `content/lessons/<id>/lesson.json` (the PR review is the script approval gate) | Phase 5 |
+| `generate-lesson.yml` | `doc_url`, `lesson_id` | extract → Groq (plan, then one request per scene) → validate → **opens a PR** with `content/lessons/<id>/lesson.json` (the PR review is the script approval gate) | Phase 5 |
 | `generate-audio.yml` | `lesson_id`, `mode=tts\|human` | TTS per scene or ingest of uploaded WAVs → loudness normalisation → measured durations → audio manifest → R2 | Phase 6 |
 | `render-video.yml` | `lesson_id`, `quality=preview\|final` | timeline → Remotion render → FFmpeg mix → subtitles → QA → R2 → posts the review link | Phase 4 |
 | `record-demo.yml` | `recording_id` | starts the throw-away ERPNext, seeds data, Playwright recording → R2 | Phase 8 |
@@ -165,8 +165,8 @@ Every workflow pins action versions, caches npm/pip and Remotion's browser, sets
 ## 7. AI generation pipeline (Phase 5)
 
 1. **Extract:** fetch the page with Requests and parse it with BeautifulSoup. Keep headings, text, tables and image URLs. Store a snapshot plus its SHA-256 in `content/lessons/<id>/sources/`, so later doc changes are detectable.
-2. **Plan:** a first Claude call produces an outline, objectives, glossary candidates and a scene plan, all grounded in the snapshot.
-3. **Write:** a second call produces the full `Lesson` JSON with **structured outputs** constrained by `schemas/lesson.schema.json`. The system prompt (in `docs/AI_PROMPTS.md`) carries the teaching voice, the Al-Madina Auto Parts universe, the rule to keep English terms, and the claim and citation rules.
+2. **Plan:** a first Groq request produces an outline, objectives, glossary candidates and a scene plan, all grounded in the snapshot.
+3. **Write:** one request per scene produces that scene's narration, visual and claims as JSON that follows the scene schema; code assembles the `Lesson`. The system prompt (in `docs/AI_PROMPTS.md`) carries the teaching voice, the Al-Madina Auto Parts universe, the rule to keep English terms, and the claim and citation rules.
 4. **Verify:** Pydantic validation plus `evf validate` (editorial checks). An optional third LLM pass checks each `documented` claim against the snapshot and reports unsupported claims.
 5. **Human review:** the workflow opens a PR. A reviewer reads the narration and the cited claims, then merges. Merging is the script approval.
 
@@ -220,7 +220,7 @@ are implemented and tested in `src/evf/text/urdu.py` and `video/src/text/bidi.ts
 | **2** ✅ | All scene components and the data-driven `Lesson` composition | The scene gallery (every template) renders in Actions, with QA, per-scene stills and a contact sheet. |
 | **3** ✅ | Hand-written sample lesson (S02E01 “ERPNext کیا ہے؟”) | Passes `evf validate --strict` with zero issues. Every content scene has claims, and every documented claim cites the official page. The `REVIEW.md` sheet is generated and checked for drift. Awaiting your approval (`script_draft` → `script_approved`). |
 | **4** ✅ | `render-video.yml` renders the sample in the cloud | S02E01 (5:49, 10,480 frames) rendered as 4 parallel chunks in 3.5–6 min each, joined losslessly. QA passed (spec + exact frame count), with stills and a contact sheet. About 9 min from start to finish. |
-| **5** ✅ | Extraction and Claude generation, opening a PR | `Generate lesson` fetches the official Markdown, has Claude draft the lesson, verifies every documented claim with a word-for-word quote (up to 2 repair rounds), and opens a review PR with the cost. Unit-tested with a fake client. Awaiting the first live run. |
+| **5** ✅ | Extraction and Groq generation, opening a PR | `Generate lesson` fetches the official Markdown, has Groq draft the lesson, verifies every documented claim with a word-for-word quote (up to 2 repair rounds), and opens a review PR with the cost. Unit-tested with a fake client. Awaiting the first live run. |
 | 6 | TTS and your voice, loudness, SRT/VTT | Audio-synced render at −14 LUFS. Urdu subtitles verified in a player. |
 | 7 | R2 backend and review links | Deliverables at `erpnext-urdu/season-XX/episode-YY/`. |
 | 8 | Demo recordings (throw-away ERPNext + Playwright) | “Create Item” recorded with highlights and no credentials visible. |

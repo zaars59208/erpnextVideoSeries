@@ -1,6 +1,6 @@
 """Phase 5: sources, quote checks, prompt building and the generate-repair loop.
 
-No test calls the real Claude API: a fake client replays canned responses.
+No test calls the real Groq API: a fake client replays canned responses.
 """
 
 from __future__ import annotations
@@ -8,6 +8,7 @@ from __future__ import annotations
 import copy
 import datetime as dt
 import json
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -18,11 +19,22 @@ from evf.config import REPO_ROOT
 from evf.generate.generator import (
     GenerationError,
     LessonGenerator,
-    Usage,
+    LessonPlan,
     build_brief,
-    lesson_output_schema,
+    normalize_plan,
+    plan_problems,
+    scene_output_model,
 )
-from evf.generate.prompt import TRADEMARK_NOTICE, system_prompt, user_prompt
+from evf.generate.llm import DailyLimitError, GroqJSON, LLMError, OutputError, parse_reset
+from evf.generate.prompt import (
+    TRADEMARK_NOTICE,
+    plan_prompt,
+    reference_outline,
+    sources_for_plan,
+    sources_for_scene,
+    split_sections,
+    youtube_description,
+)
 from evf.schemas.course import LessonStatus, load_course
 from evf.schemas.course_edit import set_lesson_status
 from evf.schemas.lesson import Lesson
@@ -104,22 +116,52 @@ def test_quote_problems_flag_unfound_and_missing_quotes() -> None:
     assert all("no verbatim quote" in p for p in problems2)
 
 
+# ---------------------------------------------------------------- source sections
+SECTIONED = """Intro line before any heading.
+
+## What is ERPNext?
+
+ERPNext is business management software.
+
+## Why ERPNext?
+
+### Open source
+
+No vendor lock-in.
+"""
+
+
+def test_split_sections_and_budgets() -> None:
+    secs = split_sections("src1", SECTIONED)
+    assert [s.ref for s in secs] == ["src1#0", "src1#1", "src1#2"]
+    assert secs[2].heading == "Why ERPNext? / Open source"
+    assert secs[1].heading == "What is ERPNext?" and "business management" in secs[1].text
+    doc = _doc(SECTIONED)
+    full = sources_for_plan([("src1", doc)], budget_tokens=2000)
+    assert 'ref="src1#2"' in full and "No vendor lock-in." in full
+    long_doc = _doc(SECTIONED.replace("No vendor lock-in.", "word " * 3000))
+    trimmed = sources_for_plan([("src1", long_doc)], budget_tokens=300)
+    assert 'ref="src1#2"' in trimmed and len(trimmed) <= 900 and "[...]" in trimmed
+    only = sources_for_scene([("src1", doc)], ["src1#1"], budget_tokens=1000)
+    assert "business management" in only and "lock-in" not in only
+
+
 # ---------------------------------------------------------------- prompts
-def test_system_prompt_is_stable_and_carries_the_rules() -> None:
-    a, b = system_prompt(), system_prompt()
-    assert a == b  # identical across lessons, so the prompt cache hits
-    assert TRADEMARK_NOTICE in a
-    assert '"lesson_id": "S02E01"' in a  # the reference lesson
-
-
-def test_brief_and_user_prompt() -> None:
+def test_plan_prompt_carries_rules_outline_and_sources() -> None:
     course = load_course(COURSE_PATH)
     brief = build_brief(course, "S02E02", [_doc()], today="2026-12-01")
     assert brief.next_lesson is not None and brief.next_lesson[0] == "S02E03"
-    assert ("S02E01", course.find_lesson("S02E01").title) in brief.previous  # type: ignore[union-attr]
-    prompt = user_prompt(brief)
-    assert f'url="{INTRO_URL}"' in prompt
-    assert "## What is ERPNext?" in prompt
+    prompt = plan_prompt(brief, sources_for_plan(brief.sources, 1800), reference_outline())
+    assert "Do not fill gaps from memory" in prompt
+    assert "central_hub [title]" in prompt  # the S02E01 outline
+    assert 'ref="src1#0"' in prompt
+    assert len(prompt) // 3 + 4500 < 8000  # fits the free plan with the plan output budget
+
+
+def test_youtube_footer_is_added_by_code() -> None:
+    text = youtube_description("اردو سطر", "English line <b>", [INTRO_URL])
+    assert TRADEMARK_NOTICE in text and INTRO_URL in text and "fictional" in text
+    assert "<" not in text and ">" not in text
 
 
 def test_brief_requires_sources() -> None:
@@ -130,140 +172,323 @@ def test_brief_requires_sources() -> None:
         build_brief(course, "S02E02", [], today="2026-12-01")
 
 
-def test_output_schema_is_api_compatible() -> None:
-    schema = lesson_output_schema()
-    text = json.dumps(schema)
-    assert '"oneOf"' not in text
+def test_scene_output_models_exist_for_every_plannable_template() -> None:
+    for template in ("intro", "chapter", "bullet_list", "diagram", "outro"):
+        schema = scene_output_model(template).model_json_schema()
+        assert set(schema["properties"]) == {"narration", "visual", "claims"}
+    quiz = scene_output_model("quiz").model_json_schema()
+    assert set(quiz["properties"]) == {"narration", "question", "claims"}
 
-    def objects(node: Any) -> list[dict[str, Any]]:
-        found = []
-        if isinstance(node, dict):
-            if node.get("type") == "object":
-                found.append(node)
-            for v in node.values():
-                found += objects(v)
-        elif isinstance(node, list):
-            for v in node:
-                found += objects(v)
-        return found
 
-    assert all(o.get("additionalProperties") is False for o in objects(schema))
+# ---------------------------------------------------------------- fake Groq
+class FakeGroq:
+    """Stands in for groq.Groq: chat.completions.with_raw_response.create(...)."""
+
+    def __init__(self, respond: Any, headers: dict[str, str] | None = None) -> None:
+        self.respond = respond
+        self.headers = headers or {
+            "x-ratelimit-remaining-tokens": "7900",
+            "x-ratelimit-reset-tokens": "1s",
+        }
+        self.calls: list[dict[str, Any]] = []
+        self.chat = SimpleNamespace(
+            completions=SimpleNamespace(with_raw_response=SimpleNamespace(create=self.create))
+        )
+
+    def create(self, **kwargs: Any) -> Any:
+        self.calls.append(kwargs)
+        out = self.respond(kwargs, len(self.calls))
+        if isinstance(out, Exception):
+            raise out
+        text, finish = out if isinstance(out, tuple) else (out, "stop")
+        completion = SimpleNamespace(
+            choices=[SimpleNamespace(finish_reason=finish, message=SimpleNamespace(content=text))],
+            usage=SimpleNamespace(
+                prompt_tokens=2000,
+                completion_tokens=1500,
+                completion_tokens_details=SimpleNamespace(reasoning_tokens=900),
+            ),
+        )
+        return SimpleNamespace(headers=self.headers, parse=lambda: completion)
+
+
+class StatusError(Exception):
+    def __init__(self, status: int, headers: dict[str, str] | None = None, body: Any = None):
+        super().__init__(f"HTTP {status}")
+        self.status_code = status
+        self.response = SimpleNamespace(headers=headers or {})
+        self.body = body
+
+
+def _llm(fake: FakeGroq, **kw: Any) -> tuple[GroqJSON, list[float]]:
+    slept: list[float] = []
+    clock = iter(range(0, 10_000, 1))
+    llm = GroqJSON(fake, sleep=slept.append, clock=lambda: float(next(clock)), **kw)
+    return llm, slept
+
+
+SCHEMA: dict[str, Any] = {"type": "object"}
+
+
+# ---------------------------------------------------------------- llm wrapper
+def test_parse_reset() -> None:
+    assert parse_reset("27.562s") == pytest.approx(27.562)
+    assert parse_reset("1m26.4s") == pytest.approx(86.4)
+    assert parse_reset("2h3m") == pytest.approx(7380)
+    assert parse_reset("250ms") == pytest.approx(0.25)
+    assert parse_reset(None) == 0
+
+
+def test_llm_request_shape_and_usage() -> None:
+    fake = FakeGroq(lambda kw, n: '{"a": 1}')
+    llm, _ = _llm(fake, reasoning_effort="high")
+    assert llm.complete("hi", schema=SCHEMA, name="x", max_completion_tokens=100) == '{"a": 1}'
+    call = fake.calls[0]
+    assert call["model"] == "openai/gpt-oss-120b"
+    assert call["reasoning_effort"] == "high"
+    assert call["response_format"]["type"] == "json_schema"
+    assert call["response_format"]["json_schema"]["name"] == "x"
+    assert llm.usage.requests == 1 and llm.usage.reasoning_tokens == 900
+
+
+def test_llm_refuses_requests_over_the_minute_budget() -> None:
+    llm, _ = _llm(FakeGroq(lambda kw, n: "{}"))
+    with pytest.raises(LLMError, match="per minute"):
+        llm.complete("x" * 9000, schema=SCHEMA, name="x", max_completion_tokens=5000)
+
+
+def test_llm_paces_on_headers() -> None:
+    fake = FakeGroq(
+        lambda kw, n: "{}",
+        headers={"x-ratelimit-remaining-tokens": "1000", "x-ratelimit-reset-tokens": "30s"},
+    )
+    llm, slept = _llm(fake)
+    llm.complete("x", schema=SCHEMA, name="x", max_completion_tokens=3000)
+    llm.complete("x", schema=SCHEMA, name="x", max_completion_tokens=3000)
+    assert len(slept) == 1 and 25 < slept[0] < 31
+
+
+def test_llm_waits_on_short_429_and_stops_on_daily_limit() -> None:
+    fake = FakeGroq(
+        lambda kw, n: StatusError(429, {"retry-after": "7"}) if n == 1 else "{}",
+    )
+    llm, slept = _llm(fake)
+    assert llm.complete("x", schema=SCHEMA, name="x", max_completion_tokens=10) == "{}"
+    assert slept == [8.0]
+
+    daily = FakeGroq(lambda kw, n: StatusError(429, {"retry-after": "5400"}))
+    llm2, _ = _llm(daily)
+    with pytest.raises(DailyLimitError, match="90 minutes"):
+        llm2.complete("x", schema=SCHEMA, name="x", max_completion_tokens=10)
+
+
+def test_llm_413_truncation_and_json_failures() -> None:
+    llm, _ = _llm(FakeGroq(lambda kw, n: StatusError(413)))
+    with pytest.raises(LLMError, match="too large"):
+        llm.complete("x", schema=SCHEMA, name="x", max_completion_tokens=10)
+    llm2, _ = _llm(FakeGroq(lambda kw, n: ("{", "length")))
+    with pytest.raises(OutputError, match="cut off"):
+        llm2.complete("x", schema=SCHEMA, name="x", max_completion_tokens=10)
+    bad = StatusError(
+        400, body={"error": {"code": "json_validate_failed", "failed_generation": '{"x":'}}
+    )
+    llm3, _ = _llm(FakeGroq(lambda kw, n: bad))
+    assert llm3.complete("x", schema=SCHEMA, name="x", max_completion_tokens=10) == '{"x":'
+    empty = StatusError(
+        400, body={"error": {"code": "json_validate_failed", "message": "does not match"}}
+    )
+    llm4, _ = _llm(FakeGroq(lambda kw, n: empty))
+    with pytest.raises(OutputError, match="did not follow the JSON schema"):
+        llm4.complete("x", schema=SCHEMA, name="x", max_completion_tokens=10)
+
+
+def test_truncated_scene_is_retried_with_low_effort() -> None:
+    plan, scenes = _plan_from_s02e01(), _scene_outputs()
+    good = _responder(plan, scenes)
+    state = {"cut": False}
+
+    def respond(kw: dict[str, Any], n: int) -> Any:
+        if kw["response_format"]["json_schema"]["name"] == "scene_title" and not state["cut"]:
+            state["cut"] = True
+            return ("{", "length")
+        return good(kw, n)
+
+    fake = FakeGroq(respond)
+    llm, _ = _llm(fake)
+    result = LessonGenerator(llm).generate(_brief())
+    assert result.ok, result.problems
+    assert result.repairs == 1
+    retry = next(
+        c
+        for i, c in enumerate(fake.calls)
+        if i > 0 and fake.calls[i - 1]["response_format"]["json_schema"]["name"] == "scene_title"
+    )
+    assert retry["reasoning_effort"] == "low"
+    assert "cut off" in retry["messages"][0]["content"]
 
 
 # ---------------------------------------------------------------- generator
-class FakeStream:
-    def __init__(self, message: Any) -> None:
-        self.message = message
-
-    def __enter__(self) -> FakeStream:
-        return self
-
-    def __exit__(self, *exc: object) -> None:
-        return None
-
-    def get_final_message(self) -> Any:
-        return self.message
-
-
-class FakeClient:
-    def __init__(self, texts: list[str], stop_reason: str = "end_turn") -> None:
-        self.texts = texts
-        self.stop_reason = stop_reason
-        self.calls: list[dict[str, Any]] = []
-        self.messages = self
-
-    def stream(self, **kwargs: Any) -> FakeStream:
-        self.calls.append(copy.deepcopy({k: v for k, v in kwargs.items() if k != "system"}))
-        self.calls[-1]["system"] = kwargs["system"]
-        text = self.texts[len(self.calls) - 1]
-        usage = SimpleNamespace(
-            input_tokens=1000,
-            output_tokens=20000,
-            cache_creation_input_tokens=15000 if len(self.calls) == 1 else 0,
-            cache_read_input_tokens=0 if len(self.calls) == 1 else 15000,
-        )
-        content = [SimpleNamespace(type="text", text=text)]
-        return FakeStream(
-            SimpleNamespace(content=content, usage=usage, stop_reason=self.stop_reason)
-        )
-
-
-def _brief_for_s02e01(markdown: str) -> Any:
-    course = load_course(COURSE_PATH)
-    return build_brief(course, "S02E01", [_doc(markdown)], today="2026-12-01")
-
-
 def _real_page_text() -> str:
-    """Build a page that contains every quote S02E01 uses (stand-in for the fetched page)."""
+    """A page that contains every quote S02E01 uses (stand-in for the fetched page)."""
     data = _lesson_dict()
     quotes = [q for s in data["scenes"] for c in s.get("claims", []) for q in c.get("quotes", [])]
     return "\n\n".join(quotes)
 
 
-def _as_model_output(data: dict[str, Any]) -> str:
-    data = copy.deepcopy(data)
-    data["sources"] = [{"id": "src1", "url": INTRO_URL, "title": "x", "retrieved_on": "2026-01-01"}]
+def _plan_from_s02e01() -> dict[str, Any]:
+    data = _lesson_dict()
+    scenes = []
     for s in data["scenes"]:
-        for c in s.get("claims", []):
-            c["source_ids"] = ["src1"] if c.get("source_ids") else []
-    return json.dumps(data, ensure_ascii=False)
+        documented = any(c["kind"] == "documented" for c in s.get("claims", []))
+        item: dict[str, Any] = {
+            "scene_id": s["scene_id"],
+            "template": s["visual"]["template"],
+            "brief": f"Scene {s['scene_id']}",
+            "sections": ["src1#0"] if documented else [],
+            "seconds": int(s["min_duration_s"]),
+        }
+        if "chapter_title" in s:
+            item["chapter_title"] = s["chapter_title"]
+        scenes.append(item)
+    return {
+        "summary": data["summary"],
+        "learning_objectives": data["learning_objectives"],
+        "glossary": data["glossary"],
+        "youtube_title": data["youtube"]["title"],
+        "youtube_description_ur": "اردو تعارف",
+        "youtube_description_en": "English intro",
+        "youtube_tags": data["youtube"]["tags"],
+        "scenes": scenes,
+    }
 
 
-def test_generation_succeeds_first_time_and_forces_authoritative_fields() -> None:
-    client = FakeClient([_as_model_output(_lesson_dict())])
-    gen = LessonGenerator(client, model="claude-opus-5-5")
-    result = gen.generate(_brief_for_s02e01(_real_page_text()))
+def _scene_outputs() -> list[dict[str, Any]]:
+    data = _lesson_dict()
+    out = []
+    for s in data["scenes"]:
+        claims = [
+            {**c, "source_ids": ["src1"]} if c.get("source_ids") else c for c in s.get("claims", [])
+        ]
+        if s["visual"]["template"] == "quiz":
+            # a quiz scene writes its question (as {ur, en} explanation here: coerced to Urdu)
+            question = copy.deepcopy(data["quiz"][s["visual"]["question_index"]])
+            question["explanation"] = {"ur": question["explanation"], "en": "why"}
+            out.append({"narration": s["narration"], "question": question, "claims": claims})
+        else:
+            out.append({"narration": s["narration"], "visual": s["visual"], "claims": claims})
+    return out
+
+
+def _brief() -> Any:
+    course = load_course(COURSE_PATH)
+    seconds = sum(s["seconds"] for s in _plan_from_s02e01()["scenes"])
+    return build_brief(
+        course, "S02E01", [_doc(_real_page_text())], today="2026-12-01", duration_target_s=seconds
+    )
+
+
+def _responder(
+    plan: dict[str, Any], scenes: list[dict[str, Any]], bad_first: int | None = None
+) -> Callable[[dict[str, Any], int], str]:
+    queue = list(scenes)
+    state = {"bad_sent": False}
+
+    def respond(kw: dict[str, Any], n: int) -> str:
+        if kw["response_format"]["json_schema"]["name"] == "lesson_plan":
+            return json.dumps(plan, ensure_ascii=False)
+        if (
+            bad_first is not None
+            and len(scenes) - len(queue) == bad_first
+            and not state["bad_sent"]
+        ):
+            state["bad_sent"] = True
+            broken = copy.deepcopy(queue[0])
+            doc_claim = next(c for c in broken["claims"] if c["kind"] == "documented")
+            doc_claim["quotes"] = ["ERPNext is free forever"]
+            return json.dumps(broken, ensure_ascii=False)
+        return json.dumps(queue.pop(0), ensure_ascii=False)
+
+    return respond
+
+
+def test_normalize_plan_fixes_lengths_and_chapters() -> None:
+    raw = _plan_from_s02e01()
+    for s in raw["scenes"]:
+        s.pop("chapter_title", None)
+    raw["scenes"][2]["chapter_title"] = {"ur": "باب", "en": "Chapter"}
+    plan = LessonPlan.model_validate(raw)
+    normalize_plan(plan, 360)
+    titled = [s.scene_id for s in plan.scenes if s.chapter_title is not None]
+    assert titled == ["intro", "central_hub", "quiz_open_source"]
+    total = sum(s.seconds for s in plan.scenes)
+    assert abs(total - 360) <= 360 * 0.05 + len(plan.scenes)  # rounding
+    assert max(s.seconds for s in plan.scenes) <= 40
+
+
+def test_plan_checks() -> None:
+    brief = _brief()
+    plan = LessonPlan.model_validate(_plan_from_s02e01())
+    assert plan_problems(plan, brief) == []
+    bad = _plan_from_s02e01()
+    bad["scenes"] = bad["scenes"][:-1]  # no outro
+    bad["scenes"][3]["sections"] = ["src9#9"]
+    problems = plan_problems(LessonPlan.model_validate(bad), brief)
+    assert any("outro" in p for p in problems)
+    assert any("unknown section refs" in p for p in problems)
+
+
+def test_generation_end_to_end_with_code_owned_fields() -> None:
+    fake = FakeGroq(_responder(_plan_from_s02e01(), _scene_outputs()))
+    llm, _ = _llm(fake)
+    result = LessonGenerator(llm).generate(_brief())
     assert result.ok, result.problems
-    assert result.attempts == 1
-    assert result.lesson is not None
-    src = result.lesson.sources[0]
-    assert src.sha256 is not None and src.retrieved_on == dt.date(2026, 12, 1)
-    assert result.lesson.youtube.privacy_status == "private"
-    call = client.calls[0]
-    assert call["model"] == "claude-opus-5-5"
-    assert call["output_config"]["effort"] == "high"
-    assert call["output_config"]["format"]["type"] == "json_schema"
-    assert call["system"][0]["cache_control"] == {"type": "ephemeral"}
+    lesson = result.lesson
+    assert lesson is not None
+    assert len(fake.calls) == 1 + len(lesson.scenes)  # one plan + one per scene
+    assert result.repairs == 0
+    src = lesson.sources[0]
+    assert src.id == "src1" and src.sha256 is not None
+    assert src.retrieved_on == dt.date(2026, 12, 1)
+    assert lesson.youtube.privacy_status == "private"
+    assert TRADEMARK_NOTICE in lesson.youtube.description
+    outro = lesson.scenes[-1].visual
+    assert outro.template == "outro" and outro.next_lesson_id == "S02E02"  # type: ignore[union-attr,unused-ignore]
+    chapters = [s.visual for s in lesson.scenes if s.visual.template == "chapter"]
+    assert [c.chapter_number for c in chapters] == [1, 2, 3]  # type: ignore[union-attr,unused-ignore]
+    # the quiz comes from the quiz scenes, in order, with explanations coerced to Urdu
+    original = Lesson.model_validate(_lesson_dict())
+    assert lesson.quiz == original.quiz
+    quiz_visuals = [s.visual for s in lesson.scenes if s.visual.template == "quiz"]
+    assert [v.question_index for v in quiz_visuals] == [0, 1]  # type: ignore[union-attr,unused-ignore]
+    assert quote_problems(lesson, {INTRO_URL: _doc(_real_page_text())}) == []
+    # every request fits the free plan
+    for call in fake.calls:
+        prompt = call["messages"][0]["content"]
+        assert len(prompt) // 3 + call["max_completion_tokens"] < 8000
 
 
-def test_generation_repairs_after_feedback() -> None:
-    bad = _lesson_dict()
-    bad["scenes"][2]["claims"][0]["quotes"] = ["ERPNext is free forever"]  # not in the page
-    client = FakeClient([_as_model_output(bad), _as_model_output(_lesson_dict())])
-    result = LessonGenerator(client, model="claude-opus-5-5").generate(
-        _brief_for_s02e01(_real_page_text())
-    )
-    assert result.ok and result.attempts == 2
-    repair = client.calls[1]["messages"]
-    assert repair[1]["role"] == "assistant"
-    assert "quote not found" in repair[2]["content"]
-    assert result.usage.cache_read_tokens == 15000
+def test_generation_repairs_a_scene_with_an_unfound_quote() -> None:
+    fake = FakeGroq(_responder(_plan_from_s02e01(), _scene_outputs(), bad_first=2))
+    llm, _ = _llm(fake)
+    result = LessonGenerator(llm).generate(_brief())
+    assert result.ok, result.problems
+    assert result.repairs == 1
+    repair_prompt = fake.calls[4]["messages"][0]["content"]
+    assert "quote not found word for word" in repair_prompt
+    assert "ERPNext is free forever" in repair_prompt
 
 
-def test_generation_gives_up_after_repairs() -> None:
-    client = FakeClient(["not json"] * 3)
-    result = LessonGenerator(client, model="claude-opus-5-5").generate(
-        _brief_for_s02e01(_real_page_text())
-    )
-    assert not result.ok and result.attempts == 3
+def test_generation_gives_up_and_writes_nothing() -> None:
+    def respond(kw: dict[str, Any], n: int) -> str:
+        if kw["response_format"]["json_schema"]["name"] == "lesson_plan":
+            return json.dumps(_plan_from_s02e01(), ensure_ascii=False)
+        return "not json"
+
+    llm, _ = _llm(FakeGroq(respond))
+    result = LessonGenerator(llm).generate(_brief())
+    assert not result.ok and result.lesson is None
+    assert result.repairs == 2
     assert "not valid JSON" in result.problems[0]
-
-
-@pytest.mark.parametrize("stop", ["refusal", "max_tokens"])
-def test_refusal_and_truncation_are_errors(stop: str) -> None:
-    client = FakeClient(["{}"], stop_reason=stop)
-    with pytest.raises(GenerationError):
-        LessonGenerator(client, model="claude-opus-5-5").generate(
-            _brief_for_s02e01(_real_page_text())
-        )
-
-
-def test_cost_estimate() -> None:
-    usage = Usage(
-        input_tokens=1_000_000, output_tokens=1_000_000, cache_write_tokens=0, cache_read_tokens=0
-    )
-    assert usage.cost_usd("claude-opus-5-5") == pytest.approx(24.0)
-    assert usage.cost_usd("unknown-model") is None
 
 
 # ---------------------------------------------------------------- catalogue edits

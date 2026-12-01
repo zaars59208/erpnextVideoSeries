@@ -45,15 +45,17 @@ Inputs: the lesson id, the number of parallel chunks, whether to burn in subtitl
 Until Phase 6 adds narration, renders are silent and QA runs with `--no-require-audio`.
 
 ### `Generate lesson` (`.github/workflows/generate-lesson.yml`)
-Drafts one lesson script with Claude and opens a pull request. Start it from **Actions → Generate
+Drafts one lesson script with Groq (free plan) and opens a pull request. Start it from **Actions → Generate
 lesson → Run workflow**, choosing the lesson id (it needs `source_urls` in `course.yaml`), the target
 length and the effort.
 
-Requirements: the repository secret `ANTHROPIC_API_KEY`, and **Settings → Actions → General →
+Requirements: the repository secret `GROQ_API_KEY`, and **Settings → Actions → General →
 Workflow permissions → "Allow GitHub Actions to create and approve pull requests"** turned on.
 
 The pull request contains `lesson.json`, `REVIEW.md` and the `script_draft` status, plus the sources,
-token usage and estimated cost. Approve by setting `script_approved` and merging. The fetched pages
+token usage, repairs and any reviewer warnings. A run takes about 15–30 minutes (requests are
+paced to the free plan's 8,000 tokens per minute); about one lesson per day fits the free daily
+allowance. Approve by setting `script_approved` and merging. The fetched pages
 and the generation report are kept as a 14-day artifact.
 
 ### `Layout check` (`.github/workflows/layout-check.yml`)

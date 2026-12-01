@@ -17,7 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 class LLMProvider(StrEnum):
-    ANTHROPIC = "anthropic"
+    GROQ = "groq"  # free plan; see src/evf/generate/llm.py
 
 
 class TTSProvider(StrEnum):
@@ -46,9 +46,10 @@ class Settings(BaseSettings):
     height: int = 1080
 
     # --- LLM (Phase 5) ---------------------------------------------------
-    llm_provider: LLMProvider = LLMProvider.ANTHROPIC
-    llm_model: str = "claude-opus-5-5"
-    anthropic_api_key: SecretStr | None = Field(None, validation_alias="ANTHROPIC_API_KEY")
+    llm_provider: LLMProvider = LLMProvider.GROQ
+    llm_model: str = "openai/gpt-oss-120b"
+    llm_tpm_limit: int = Field(8_000, ge=1_000)  # Groq free plan: tokens per minute
+    groq_api_key: SecretStr | None = Field(None, validation_alias="GROQ_API_KEY")
 
     # --- TTS (Phase 6) ---------------------------------------------------
     tts_provider: TTSProvider = TTSProvider.AZURE

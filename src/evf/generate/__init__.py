@@ -1,1 +1,1 @@
-"""Lesson-script generation with Claude (Phase 5)."""
+"""Lesson-script generation with Groq (Phase 5)."""

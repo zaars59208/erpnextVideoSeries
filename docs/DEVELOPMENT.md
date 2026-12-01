@@ -30,7 +30,7 @@ cd video && npm run typecheck && npm test
 | `evf render-plan <ID> [--chunks N] [--no-burn-subtitles] [--allow-unapproved]` | Approval gate + render props + chunk matrix (used by *Render lesson*) |
 | `evf assemble <chunk.mp4…> --out final.mp4 [--manifest m.json]` | Lossless join of chunk renders |
 | `evf fetch-source <url…> [--out-dir build/sources]` | Fetch official pages as Markdown (not committed) |
-| `evf generate <ID> [--duration S] [--effort high] [--report r.json] [--force]` | Draft a lesson with Claude (needs `ANTHROPIC_API_KEY`); writes `lesson.json`, `REVIEW.md` and sets `script_draft` |
+| `evf generate <ID> [--duration S] [--effort medium] [--report r.json] [--force]` | Draft a lesson with Groq (needs `GROQ_API_KEY`; normally run by the Generate lesson workflow); writes `lesson.json`, `REVIEW.md` and sets `script_draft` |
 | `evf review-frames <props.json>` | One review frame per scene (used by *Layout check*) |
 | `evf review <lesson.json> [--out REVIEW.md]` | Human-readable script review sheet: narration, on-screen text, claims and sources per scene |
 

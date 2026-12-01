@@ -360,7 +360,7 @@ def fetch_source_cmd(
 def generate(
     lesson_id: Annotated[str, typer.Argument(help="For example S02E02.")],
     duration: Annotated[int, typer.Option(help="Target length in seconds.")] = 360,
-    effort: Annotated[str, typer.Option(help="low | medium | high | xhigh | max")] = "high",
+    effort: Annotated[str, typer.Option(help="Reasoning effort: low | medium | high")] = "medium",
     sources_dir: Annotated[Path, typer.Option(help="Cache of fetched pages.")] = Path(
         "build/sources"
     ),
@@ -368,10 +368,13 @@ def generate(
     force: Annotated[bool, typer.Option(help="Overwrite an existing lesson.")] = False,
     course_path: Annotated[Path, typer.Option("--course", exists=True)] = DEFAULT_COURSE,
 ) -> None:
-    """Draft a lesson script with Claude from its official sources (status: script_draft)."""
+    """Draft a lesson script with Groq from its official sources (status: script_draft)."""
     import datetime as dt
 
     s = get_settings()
+    if effort not in ("low", "medium", "high"):
+        typer.secho("✗ --effort must be low, medium or high", fg="red", err=True)
+        raise typer.Exit(1)
     course_data = load_course(course_path)
     planned = course_data.find_lesson(lesson_id)
     if planned is None:
@@ -381,8 +384,8 @@ def generate(
     if target.exists() and not force:
         typer.secho(f"✗ {target} exists (use --force to replace it)", fg="red", err=True)
         raise typer.Exit(1)
-    if s.anthropic_api_key is None:
-        typer.secho("✗ ANTHROPIC_API_KEY is not set", fg="red", err=True)
+    if s.groq_api_key is None:
+        typer.secho("✗ GROQ_API_KEY is not set", fg="red", err=True)
         raise typer.Exit(1)
 
     docs = []
@@ -392,28 +395,39 @@ def generate(
         save_source(doc, sources_dir)
         docs.append(doc)
 
-    from anthropic import Anthropic
+    from groq import Groq
 
-    client = Anthropic(api_key=s.anthropic_api_key.get_secret_value())
+    from evf.generate.llm import GroqJSON, LLMError
+
+    def log(msg: str) -> None:
+        typer.echo(f"[{dt.datetime.now():%H:%M:%S}] {msg}")
+
+    # max_retries=0: rate-limit waits are handled (and logged) by GroqJSON.
+    client = Groq(api_key=s.groq_api_key.get_secret_value(), max_retries=0, timeout=180)
+    llm = GroqJSON(
+        client, model=s.llm_model, reasoning_effort=effort, tpm_limit=s.llm_tpm_limit, log=log
+    )
     today = dt.date.today().isoformat()
     brief = build_brief(course_data, lesson_id, docs, today=today, duration_target_s=duration)
-    generator = LessonGenerator(client, model=s.llm_model, effort=effort)
+    started = dt.datetime.now()
     try:
-        result = generator.generate(brief)
-    except GenerationError as exc:
+        result = LessonGenerator(llm, log=log).generate(brief)
+    except (GenerationError, LLMError) as exc:
         typer.secho(f"✗ {exc}", fg="red", err=True)
         raise typer.Exit(1) from exc
 
-    cost = result.usage.cost_usd(result.model)
     summary = {
         "lesson_id": lesson_id,
+        "provider": "groq",
         "model": result.model,
         "effort": effort,
-        "attempts": result.attempts,
         "ok": result.ok,
+        "repairs": result.repairs,
         "problems": result.problems,
+        "warnings": result.warnings,
         "usage": asdict(result.usage),
-        "cost_usd": round(cost, 4) if cost is not None else None,
+        "minutes": round((dt.datetime.now() - started).total_seconds() / 60, 1),
+        "cost_usd": 0.0,  # Groq free plan
         "sources": [{"url": d.url, "updated": d.updated, "sha256": d.sha256} for d in docs],
     }
     if report:
