@@ -315,10 +315,22 @@ class Narration(StrictModel):
     pause_after_s: float = Field(0.4, ge=0, le=3)
 
 
+MAX_QUOTE_CHARS = 300
+
+
 class Claim(StrictModel):
     text: NonEmptyStr
     kind: ClaimKind
     source_ids: list[Identifier] = Field(default_factory=list)
+    quotes: list[Annotated[str, StringConstraints(min_length=3, max_length=MAX_QUOTE_CHARS)]] = (
+        Field(
+            default_factory=list,
+            description=(
+                "Short verbatim extracts from the cited source(s) that support a 'documented' "
+                "claim. Checked word for word against the fetched official page."
+            ),
+        )
+    )
 
     @model_validator(mode="after")
     def _documented_needs_source(self) -> Claim:
@@ -347,6 +359,10 @@ class SourceReference(StrictModel):
     url: OfficialUrl
     title: NonEmptyStr
     retrieved_on: dt.date
+    updated: dt.date | None = Field(None, description="The page's own 'updated' date, if given.")
+    sha256: str | None = Field(
+        None, pattern=r"^[0-9a-f]{64}$", description="Hash of the fetched page text."
+    )
 
 
 class GlossaryTerm(StrictModel):

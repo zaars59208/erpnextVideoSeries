@@ -101,6 +101,13 @@ def check_lesson(lesson: Lesson) -> list[Issue]:
 
     if not any(c.kind is ClaimKind.DOCUMENTED for s in lesson.scenes for c in s.claims):
         error("lesson", "no scene makes a 'documented' claim - lessons must be grounded in docs")
+    for scene in lesson.scenes:
+        for claim in scene.claims:
+            if claim.kind is ClaimKind.DOCUMENTED and not claim.quotes:
+                warn(
+                    f"scene {scene.scene_id}",
+                    "documented claim has no verbatim quote from its source",
+                )
 
     for term in lesson.glossary:
         if not mentions_term(all_narration, term.term):

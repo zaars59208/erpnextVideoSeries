@@ -31,7 +31,9 @@
         "id": "intro",
         "url": "https://docs.frappe.io/erpnext/introduction",
         "title": "ERPNext Introduction",
-        "retrieved_on": "2026-12-01"
+        "retrieved_on": "2026-12-01",
+        "updated": null,
+        "sha256": null
       }
     ],
     "glossary": [
@@ -121,7 +123,8 @@
           {
             "text": "ERP connects business functions in one system.",
             "kind": "explanation",
-            "source_ids": []
+            "source_ids": [],
+            "quotes": []
           }
         ],
         "min_duration_s": 7.0,
@@ -185,7 +188,8 @@
             "kind": "documented",
             "source_ids": [
               "intro"
-            ]
+            ],
+            "quotes": []
           }
         ],
         "min_duration_s": 9.0,
@@ -252,7 +256,8 @@
           {
             "text": "Comparison of spreadsheets and an integrated ERP.",
             "kind": "explanation",
-            "source_ids": []
+            "source_ids": [],
+            "quotes": []
           }
         ],
         "min_duration_s": 10.0,
@@ -336,7 +341,8 @@
           {
             "text": "Illustrative selling flow for Al-Madina Auto Parts.",
             "kind": "example",
-            "source_ids": []
+            "source_ids": [],
+            "quotes": []
           }
         ],
         "min_duration_s": 12.0,
@@ -452,7 +458,8 @@
           {
             "text": "ERPNext modules share one database.",
             "kind": "explanation",
-            "source_ids": []
+            "source_ids": [],
+            "quotes": []
           }
         ],
         "min_duration_s": 10.0,
@@ -512,7 +519,8 @@
           {
             "text": "Al-Madina Auto Parts is a fictional example business.",
             "kind": "example",
-            "source_ids": []
+            "source_ids": [],
+            "quotes": []
           }
         ],
         "min_duration_s": 11.0,
@@ -602,7 +610,8 @@
           {
             "text": "Illustrative figures for Al-Madina Auto Parts.",
             "kind": "example",
-            "source_ids": []
+            "source_ids": [],
+            "quotes": []
           }
         ],
         "min_duration_s": 10.0,
@@ -663,7 +672,8 @@
           {
             "text": "Item creation demo (recording arrives in Phase 8).",
             "kind": "example",
-            "source_ids": []
+            "source_ids": [],
+            "quotes": []
           }
         ],
         "min_duration_s": 10.0,
@@ -694,7 +704,8 @@
           {
             "text": "Illustrative server script for Al-Madina Auto Parts.",
             "kind": "example",
-            "source_ids": []
+            "source_ids": [],
+            "quotes": []
           }
         ],
         "min_duration_s": 10.0,
@@ -720,7 +731,8 @@
           {
             "text": "Payment Entry records payments received.",
             "kind": "explanation",
-            "source_ids": []
+            "source_ids": [],
+            "quotes": []
           }
         ],
         "min_duration_s": 11.0,

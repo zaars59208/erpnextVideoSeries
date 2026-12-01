@@ -19,7 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # Installed only by the workflows/phases that need them, keeping the core light.
-ai = ["anthropic>=0.75", "requests>=2.32", "beautifulsoup4>=4.12"]   # Phase 5
+ai = ["anthropic>=2.15,<3"]                                         # Phase 5
 storage = ["boto3>=1.35"]                                             # Phase 7 (R2 is S3-compatible)
 publish = ["google-api-python-client>=2.150", "google-auth-oauthlib>=1.2"]  # Phase 9
 demo = ["playwright>=1.48"]                                           # Phase 8
@@ -45,7 +45,8 @@ select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003"]  # Urdu text legitimately contains "ambiguous" Unicode
 
 [tool.ruff.lint.per-file-ignores]
-"tests/conftest.py" = ["E501"]  # fixture data with long Urdu strings
+"tests/conftest.py" = ["E501"]
+"src/evf/generate/prompt.py" = ["E501"]  # prompt prose  # fixture data with long Urdu strings
 
 [tool.mypy]
 python_version = "3.12"

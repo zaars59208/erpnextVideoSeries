@@ -1,0 +1,126 @@
+# Drafts a lesson script with Claude from its official documentation pages and
+# opens a pull request for human review. Nothing is rendered or published here.
+#
+#   fetch    official pages listed in course.yaml (Markdown, docs.frappe.io)
+#   generate Claude (claude-opus-5-5) writes the lesson JSON; schema, editorial and
+#            verbatim-quote checks run, with up to 2 automatic repair rounds
+#   PR       lesson.json + REVIEW.md + status script_draft on branch lesson/<ID>
+#
+# Required: repository secret ANTHROPIC_API_KEY, and Settings -> Actions -> General ->
+# "Allow GitHub Actions to create and approve pull requests" enabled.
+name: Generate lesson
+
+on:
+  workflow_dispatch:
+    inputs:
+      lesson_id:
+        description: "Lesson to draft, e.g. S02E02 (must have source_urls in course.yaml)"
+        required: true
+      duration:
+        description: "Target length in seconds"
+        default: "360"
+      effort:
+        description: "Claude effort"
+        type: choice
+        options: ["medium", "high", "xhigh"]
+        default: "high"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: generate-${{ inputs.lesson_id }}
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write        # push the lesson branch
+      pull-requests: write   # open the review PR
+    env:
+      LESSON_ID: ${{ inputs.lesson_id }}
+      DURATION: ${{ inputs.duration }}
+      EFFORT: ${{ inputs.effort }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install pipeline
+        run: pip install -e ".[ai]"
+
+      - name: Check inputs
+        run: |
+          [[ "$LESSON_ID" =~ ^S[0-9]{2}E[0-9]{2}$ ]] || { echo "::error::bad lesson id"; exit 1; }
+          [[ "$DURATION" =~ ^[0-9]{2,4}$ ]] || { echo "::error::bad duration"; exit 1; }
+
+      - name: Draft the lesson with Claude
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          evf generate "$LESSON_ID" --duration "$DURATION" --effort "$EFFORT" \
+            --report build/generation/report.json
+
+      - name: Validate the draft
+        run: evf validate --strict "content/lessons/$LESSON_ID/lesson.json"
+
+      - name: Open a review pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="lesson/$LESSON_ID-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add "content/lessons/$LESSON_ID" content/course/course.yaml
+          git commit -q -m "Draft $LESSON_ID lesson script (generated, needs review)"
+          git push -q origin "$branch"
+          python3 - <<'PY' > build/generation/pr-body.md
+          import json, os
+          r = json.load(open("build/generation/report.json", encoding="utf-8"))
+          lid = os.environ["LESSON_ID"]
+          u = r["usage"]
+          print(f"Draft script for **{lid}**, written by `{r['model']}` (effort {r['effort']}) "
+                f"from the official pages below. **Status: script_draft.**\n")
+          print("### How to review")
+          print(f"1. Open `content/lessons/{lid}/REVIEW.md` (Files changed) and read the narration.")
+          print("2. Every **Documented** line has a verbatim quote that was checked against the page.")
+          print("3. Ask for changes here, or edit the JSON and run `evf review` to refresh the sheet.")
+          print("4. To approve: set `status: script_approved` for this lesson in "
+                "`content/course/course.yaml`, then merge.\n")
+          print("### Sources")
+          for s in r["sources"]:
+              print(f"- {s['url']} (page updated {s['updated']}, sha256 `{s['sha256'][:12]}`)")
+          print("\n### Generation")
+          print(f"- attempts: {r['attempts']} (automatic repair rounds: {r['attempts'] - 1})")
+          print(f"- tokens: {u['input_tokens']:,} in, {u['output_tokens']:,} out, "
+                f"{u['cache_read_tokens']:,} cache read, {u['cache_write_tokens']:,} cache write")
+          print(f"- estimated cost: ${r['cost_usd']}")
+          PY
+          gh pr create --base main --head "$branch" \
+            --title "Lesson $LESSON_ID: draft script for review" \
+            --body-file build/generation/pr-body.md
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "## Generate lesson: $LESSON_ID"
+            echo '```json'
+            cat build/generation/report.json 2>/dev/null || echo "no report"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: generation-${{ inputs.lesson_id }}-${{ github.run_id }}
+          path: |
+            build/generation/
+            build/sources/
+          retention-days: 14

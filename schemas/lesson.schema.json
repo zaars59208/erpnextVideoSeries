@@ -226,6 +226,16 @@
           },
           "title": "Source Ids",
           "type": "array"
+        },
+        "quotes": {
+          "description": "Short verbatim extracts from the cited source(s) that support a 'documented' claim. Checked word for word against the fetched official page.",
+          "items": {
+            "maxLength": 300,
+            "minLength": 3,
+            "type": "string"
+          },
+          "title": "Quotes",
+          "type": "array"
         }
       },
       "required": [
@@ -1055,6 +1065,34 @@
           "format": "date",
           "title": "Retrieved On",
           "type": "string"
+        },
+        "updated": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The page's own 'updated' date, if given.",
+          "title": "Updated"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Hash of the fetched page text.",
+          "title": "Sha256"
         }
       },
       "required": [

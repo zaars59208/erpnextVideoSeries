@@ -23,6 +23,14 @@ export type Id = string;
 export type Url = string;
 export type Title = string;
 export type RetrievedOn = string;
+/**
+ * The page's own 'updated' date, if given.
+ */
+export type Updated = string | null;
+/**
+ * Hash of the fetched page text.
+ */
+export type Sha256 = string | null;
 export type Term = string;
 export type ExplanationUr = string;
 export type Glossary = GlossaryTerm[];
@@ -183,6 +191,10 @@ export type NextLessonId = string | null;
 export type Text1 = string;
 export type ClaimKind = "documented" | "example" | "explanation";
 export type SourceIds = string[];
+/**
+ * Short verbatim extracts from the cited source(s) that support a 'documented' claim. Checked word for word against the fetched official page.
+ */
+export type Quotes = string[];
 export type Claims = Claim[];
 export type MinDurationS = number;
 export type Transition = "none" | "fade" | "slide_left" | "slide_up" | "scale" | "wipe";
@@ -273,6 +285,8 @@ export interface SourceReference {
   url: Url;
   title: Title;
   retrieved_on: RetrievedOn;
+  updated: Updated;
+  sha256: Sha256;
 }
 export interface GlossaryTerm {
   term: Term;
@@ -447,6 +461,7 @@ export interface Claim {
   text: Text1;
   kind: ClaimKind;
   source_ids: SourceIds;
+  quotes: Quotes;
 }
 export interface QuizQuestion {
   question: BilingualText;

@@ -1,6 +1,6 @@
 # Architecture: ERPNext Urdu Video Factory
 
-**Producer:** WebPenter · **Series:** ERPNext اردو کورس · **Status:** Phases 1–4 complete
+**Producer:** WebPenter · **Series:** ERPNext اردو کورس · **Status:** Phases 1–5 complete
 
 This document records the system design and the reasons behind it. Anything marked
 *(Phase N)* is designed but not built yet.
@@ -220,7 +220,7 @@ are implemented and tested in `src/evf/text/urdu.py` and `video/src/text/bidi.ts
 | **2** ✅ | All scene components and the data-driven `Lesson` composition | The scene gallery (every template) renders in Actions, with QA, per-scene stills and a contact sheet. |
 | **3** ✅ | Hand-written sample lesson (S02E01 “ERPNext کیا ہے؟”) | Passes `evf validate --strict` with zero issues. Every content scene has claims, and every documented claim cites the official page. The `REVIEW.md` sheet is generated and checked for drift. Awaiting your approval (`script_draft` → `script_approved`). |
 | **4** ✅ | `render-video.yml` renders the sample in the cloud | S02E01 (5:49, 10,480 frames) rendered as 4 parallel chunks in 3.5–6 min each, joined losslessly. QA passed (spec + exact frame count), with stills and a contact sheet. About 9 min from start to finish. |
-| 5 | Extraction and Claude generation, opening a PR | Generating from the intro URL gives a valid lesson, and every documented claim is cited. |
+| **5** ✅ | Extraction and Claude generation, opening a PR | `Generate lesson` fetches the official Markdown, has Claude draft the lesson, verifies every documented claim with a word-for-word quote (up to 2 repair rounds), and opens a review PR with the cost. Unit-tested with a fake client. Awaiting the first live run. |
 | 6 | TTS and your voice, loudness, SRT/VTT | Audio-synced render at −14 LUFS. Urdu subtitles verified in a player. |
 | 7 | R2 backend and review links | Deliverables at `erpnext-urdu/season-XX/episode-YY/`. |
 | 8 | Demo recordings (throw-away ERPNext + Playwright) | “Create Item” recorded with highlights and no credentials visible. |

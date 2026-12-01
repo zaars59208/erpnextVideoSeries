@@ -1,54 +1,107 @@
 {
   "schema_version": "1.0",
   "lesson_id": "S02E01",
-  "title": { "ur": "ERPNext کیا ہے؟", "en": "What is ERPNext?" },
+  "title": {
+    "ur": "ERPNext کیا ہے؟",
+    "en": "What is ERPNext?"
+  },
   "difficulty": "beginner",
   "duration_target_s": 330,
   "summary": "اس سبق میں ERPNext کا تعارف، اسے استعمال کرنے کی وجوہات، اور المدینہ آٹو پارٹس کی مثال سے اس کا فائدہ سمجھایا گیا ہے۔",
   "learning_objectives": [
-    { "ur": "جاننا کہ ERPNext کیا ہے", "en": "Know what ERPNext is" },
-    { "ur": "ERPNext چننے کی چار وجوہات", "en": "Four reasons to choose ERPNext" },
-    { "ur": "المدینہ آٹو پارٹس پر اس کا فائدہ", "en": "How it helps Al-Madina Auto Parts" }
+    {
+      "ur": "جاننا کہ ERPNext کیا ہے",
+      "en": "Know what ERPNext is"
+    },
+    {
+      "ur": "ERPNext چننے کی چار وجوہات",
+      "en": "Four reasons to choose ERPNext"
+    },
+    {
+      "ur": "المدینہ آٹو پارٹس پر اس کا فائدہ",
+      "en": "How it helps Al-Madina Auto Parts"
+    }
   ],
   "prerequisites": [],
   "sources": [
     {
       "id": "intro",
       "url": "https://docs.frappe.io/erpnext/introduction",
-      "title": "ERPNext Documentation: Introduction (page updated 2026-10-28)",
-      "retrieved_on": "2026-12-01"
+      "title": "ERPNext Documentation: Introduction",
+      "retrieved_on": "2026-12-01",
+      "updated": "2026-10-28",
+      "sha256": "10e709ca7ba597196ab8a6d17769b4b8919a9ca2f6d5256c1ff29df6233b6bdb"
     }
   ],
   "glossary": [
-    { "term": "ERP", "explanation_ur": "Enterprise Resource Planning: کاروبار کے سارے شعبے ایک ہی سسٹم میں۔" },
-    { "term": "Open Source", "explanation_ur": "ایسا سافٹ ویئر جس کا کوڈ سب کے لیے کھلا ہو۔" },
-    { "term": "Cloud-ready", "explanation_ur": "انٹرنیٹ کے ذریعے سرور پر چلانے کے لیے تیار۔" },
-    { "term": "Vendor Lock-in", "explanation_ur": "کسی ایک سافٹ ویئر کمپنی کا ایسا پابند ہونا کہ اسے چھوڑنا مشکل ہو۔" }
+    {
+      "term": "ERP",
+      "explanation_ur": "Enterprise Resource Planning: کاروبار کے سارے شعبے ایک ہی سسٹم میں۔"
+    },
+    {
+      "term": "Open Source",
+      "explanation_ur": "ایسا سافٹ ویئر جس کا کوڈ سب کے لیے کھلا ہو۔"
+    },
+    {
+      "term": "Cloud-ready",
+      "explanation_ur": "انٹرنیٹ کے ذریعے سرور پر چلانے کے لیے تیار۔"
+    },
+    {
+      "term": "Vendor Lock-in",
+      "explanation_ur": "کسی ایک سافٹ ویئر کمپنی کا ایسا پابند ہونا کہ اسے چھوڑنا مشکل ہو۔"
+    }
   ],
   "scenes": [
     {
       "scene_id": "intro",
-      "chapter_title": { "ur": "تعارف", "en": "Introduction" },
+      "chapter_title": {
+        "ur": "تعارف",
+        "en": "Introduction"
+      },
       "narration": {
         "text": "السلام علیکم! WebPenter کے ERPNext اردو کورس میں خوش آمدید۔ آج کے سبق میں ہم جانیں گے کہ ERPNext کیا ہے، کاروبار اسے کیوں استعمال کرتے ہیں، اور یہ ہمارے مثالی کاروبار، المدینہ آٹو پارٹس، کے کس کام آ سکتا ہے۔",
-        "pronunciations": [{ "term": "ERPNext", "say_as": "ای آر پی نیکسٹ" }]
+        "pronunciations": [
+          {
+            "term": "ERPNext",
+            "say_as": "ای آر پی نیکسٹ"
+          }
+        ]
       },
       "visual": {
         "template": "intro",
-        "headline": { "ur": "ERPNext کیا ہے؟", "en": "What is ERPNext?" },
-        "subheadline": { "ur": "ایک آسان اور مکمل تعارف", "en": "A simple, complete introduction" }
+        "headline": {
+          "ur": "ERPNext کیا ہے؟",
+          "en": "What is ERPNext?"
+        },
+        "subheadline": {
+          "ur": "ایک آسان اور مکمل تعارف",
+          "en": "A simple, complete introduction"
+        }
       },
-      "claims": [{ "text": "Lesson agenda.", "kind": "explanation" }],
+      "claims": [
+        {
+          "text": "Lesson agenda.",
+          "kind": "explanation"
+        }
+      ],
       "min_duration_s": 12
     },
     {
       "scene_id": "chapter_what",
-      "chapter_title": { "ur": "ERPNext کیا ہے؟", "en": "What is ERPNext?" },
-      "narration": { "text": "تو سب سے پہلے یہ سمجھتے ہیں کہ ERPNext اصل میں ہے کیا۔" },
+      "chapter_title": {
+        "ur": "ERPNext کیا ہے؟",
+        "en": "What is ERPNext?"
+      },
+      "narration": {
+        "text": "تو سب سے پہلے یہ سمجھتے ہیں کہ ERPNext اصل میں ہے کیا۔"
+      },
       "visual": {
         "template": "chapter",
         "chapter_number": 1,
-        "title": { "ur": "ERPNext کیا ہے؟", "en": "What is ERPNext?" }
+        "title": {
+          "ur": "ERPNext کیا ہے؟",
+          "en": "What is ERPNext?"
+        }
       },
       "transition_in": "wipe",
       "min_duration_s": 5
@@ -56,18 +109,30 @@
     {
       "scene_id": "central_hub",
       "narration": {
-        "text": "ERPNext کی documentation کے مطابق، ERPNext ایک business management software ہے۔ یعنی ایسا سافٹ ویئر جس کی مدد سے آپ اپنے کاروبار کے روزمرہ کام ایک جگہ سنبھال سکتے ہیں۔ documentation اسے کاروبار کا مرکزی ہب کہتی ہے، یعنی وہ جگہ جہاں سے سارا کاروبار جڑتا ہے۔"
+        "text": "ERPNext کی documentation کے مطابق، ERPNext ایک business management software ہے۔ یعنی ایسا سافٹ ویئر جس کی مدد سے آپ اپنے کاروبار کے روزمرہ کام ایک جگہ سنبھال سکتے ہیں۔ documentation اسے کاروبار کا مرکزی اعصابی نظام کہتی ہے، یعنی وہ نظام جو سب کچھ ایک جگہ اکٹھا کر دیتا ہے۔"
       },
       "visual": {
         "template": "title",
-        "title": { "ur": "کاروبار کا مرکزی نظام", "en": "The central hub of your business" },
-        "subtitle": { "ur": "ایک business management software", "en": "Business management software" }
+        "title": {
+          "ur": "کاروبار کا مرکزی نظام",
+          "en": "The central nervous system of your business"
+        },
+        "subtitle": {
+          "ur": "ایک business management software",
+          "en": "Business management software"
+        }
       },
       "claims": [
         {
-          "text": "ERPNext is business management software and acts as a central hub for a business.",
+          "text": "ERPNext is business management software; the docs call it the central nervous system for your business, bringing everything together in one place.",
           "kind": "documented",
-          "source_ids": ["intro"]
+          "source_ids": [
+            "intro"
+          ],
+          "quotes": [
+            "ERPNext is business management software that helps companies stay on top of their operations",
+            "Think of it as the central nervous system for your business, bringing everything together in one place."
+          ]
         }
       ],
       "min_duration_s": 8
@@ -79,21 +144,56 @@
       },
       "visual": {
         "template": "bullet_list",
-        "heading": { "ur": "ERPNext میں کیا ریکارڈ ہوتا ہے؟", "en": "What ERPNext keeps track of" },
+        "heading": {
+          "ur": "ERPNext میں کیا ریکارڈ ہوتا ہے؟",
+          "en": "What ERPNext keeps track of"
+        },
         "bullets": [
-          { "text": { "ur": "اسٹاک", "en": "Inventory" }, "icon": "stock" },
-          { "text": { "ur": "مالی حساب کتاب", "en": "Finances" }, "icon": "accounting" },
-          { "text": { "ur": "پروجیکٹس", "en": "Projects" }, "icon": "check" },
-          { "text": { "ur": "گاہک", "en": "Customers" }, "icon": "customer" }
+          {
+            "text": {
+              "ur": "اسٹاک",
+              "en": "Inventory"
+            },
+            "icon": "stock"
+          },
+          {
+            "text": {
+              "ur": "مالی حساب کتاب",
+              "en": "Finances"
+            },
+            "icon": "accounting"
+          },
+          {
+            "text": {
+              "ur": "پروجیکٹس",
+              "en": "Projects"
+            },
+            "icon": "check"
+          },
+          {
+            "text": {
+              "ur": "گاہک",
+              "en": "Customers"
+            },
+            "icon": "customer"
+          }
         ]
       },
       "claims": [
         {
           "text": "ERPNext helps track inventory, finances, projects and customers.",
           "kind": "documented",
-          "source_ids": ["intro"]
+          "source_ids": [
+            "intro"
+          ],
+          "quotes": [
+            "tracking inventory, managing finances, handling projects, or keeping customers happy"
+          ]
         },
-        { "text": "Contrast with separate registers and files.", "kind": "explanation" }
+        {
+          "text": "Contrast with separate registers and files.",
+          "kind": "explanation"
+        }
       ],
       "transition_in": "slide_up",
       "min_duration_s": 9
@@ -101,47 +201,88 @@
     {
       "scene_id": "erp_comparison",
       "narration": {
-        "text": "documentation کہتی ہے کہ بہت سے ERP سسٹم بھاری بھرکم، مہنگے، اور اپنی ضرورت کے مطابق بدلنے میں مشکل ہوتے ہیں۔ اس کے برعکس ERPNext open source ہے، cloud-ready ہے، اور لچکدار ہے، یعنی اسے آپ اپنے کاروبار کے حساب سے ڈھال سکتے ہیں۔"
+        "text": "documentation کہتی ہے کہ زیادہ تر ERP سسٹم بھاری بھرکم، مہنگے، اور اپنی ضرورت کے مطابق بدلنے میں مشکل ہوتے ہیں۔ اس کے برعکس ERPNext open source ہے، cloud-ready ہے، اور لچکدار ہے، یعنی اسے آپ اپنے کاروبار کے حساب سے ڈھال سکتے ہیں۔"
       },
       "visual": {
         "template": "comparison",
-        "heading": { "ur": "عام ERP بمقابلہ ERPNext", "en": "Many ERPs vs ERPNext" },
+        "heading": {
+          "ur": "زیادہ تر ERP بمقابلہ ERPNext",
+          "en": "Most ERPs vs ERPNext"
+        },
         "right": {
-          "title": { "ur": "بہت سے ERP سسٹم", "en": "Many ERP systems" },
+          "title": {
+            "ur": "زیادہ تر ERP سسٹم",
+            "en": "Most ERP systems"
+          },
           "tone": "negative",
           "points": [
-            { "ur": "بھاری اور پیچیدہ", "en": "Clunky" },
-            { "ur": "مہنگے", "en": "Expensive" },
-            { "ur": "تبدیلی مشکل", "en": "Hard to customize" }
+            {
+              "ur": "بھاری اور پیچیدہ",
+              "en": "Clunky"
+            },
+            {
+              "ur": "مہنگے",
+              "en": "Expensive"
+            },
+            {
+              "ur": "تبدیلی مشکل",
+              "en": "Hard to customize"
+            }
           ]
         },
         "left": {
-          "title": { "ur": "ERPNext میں", "en": "ERPNext" },
+          "title": {
+            "ur": "ERPNext میں",
+            "en": "ERPNext"
+          },
           "tone": "positive",
           "points": [
-            { "ur": "اوپن سورس", "en": "Open source" },
-            { "ur": "کلاؤڈ کے لیے تیار", "en": "Cloud-ready" },
-            { "ur": "لچکدار", "en": "Flexible" }
+            {
+              "ur": "اوپن سورس",
+              "en": "Open source"
+            },
+            {
+              "ur": "کلاؤڈ کے لیے تیار",
+              "en": "Cloud-ready"
+            },
+            {
+              "ur": "لچکدار",
+              "en": "Flexible"
+            }
           ]
         }
       },
       "claims": [
         {
-          "text": "Unlike ERPs that are clunky, expensive and hard to customize, ERPNext is open source, cloud-ready and flexible.",
+          "text": "Most ERPs are clunky, expensive and a headache to customize; ERPNext is open-source, cloud-ready and built to be flexible.",
           "kind": "documented",
-          "source_ids": ["intro"]
+          "source_ids": [
+            "intro"
+          ],
+          "quotes": [
+            "Most ERPs are clunky, expensive, and a headache to customize.",
+            "It is open-source, cloud-ready, and built to be flexible."
+          ]
         }
       ],
       "min_duration_s": 10
     },
     {
       "scene_id": "chapter_why",
-      "chapter_title": { "ur": "ERPNext کیوں؟", "en": "Why ERPNext?" },
-      "narration": { "text": "اب دیکھتے ہیں کہ کوئی کاروبار ERPNext ہی کیوں چنے۔" },
+      "chapter_title": {
+        "ur": "ERPNext کیوں؟",
+        "en": "Why ERPNext?"
+      },
+      "narration": {
+        "text": "اب دیکھتے ہیں کہ کوئی کاروبار ERPNext ہی کیوں چنے۔"
+      },
       "visual": {
         "template": "chapter",
         "chapter_number": 2,
-        "title": { "ur": "ERPNext کیوں؟", "en": "Why ERPNext?" }
+        "title": {
+          "ur": "ERPNext کیوں؟",
+          "en": "Why ERPNext?"
+        }
       },
       "transition_in": "wipe",
       "min_duration_s": 5
@@ -153,19 +294,54 @@
       },
       "visual": {
         "template": "bullet_list",
-        "heading": { "ur": "ERPNext چننے کی چار وجوہات", "en": "Four reasons to choose ERPNext" },
+        "heading": {
+          "ur": "ERPNext چننے کی چار وجوہات",
+          "en": "Four reasons to choose ERPNext"
+        },
         "bullets": [
-          { "text": { "ur": "مکمل سسٹم، سب کچھ پہلے سے موجود", "en": "A complete, built-in suite" }, "icon": "database" },
-          { "text": { "ur": "vendor lock-in سے آزادی", "en": "No vendor lock-in" }, "icon": "settings" },
-          { "text": { "ur": "جدید اور آسان interface", "en": "Easy to use" }, "icon": "user" },
-          { "text": { "ur": "بھاری licensing fees نہیں", "en": "Cost-effective" }, "icon": "payment" }
+          {
+            "text": {
+              "ur": "مکمل سسٹم، سب کچھ پہلے سے موجود",
+              "en": "A complete, built-in suite"
+            },
+            "icon": "database"
+          },
+          {
+            "text": {
+              "ur": "vendor lock-in سے آزادی",
+              "en": "No vendor lock-in"
+            },
+            "icon": "settings"
+          },
+          {
+            "text": {
+              "ur": "جدید اور آسان interface",
+              "en": "Easy to use"
+            },
+            "icon": "user"
+          },
+          {
+            "text": {
+              "ur": "بھاری licensing fees نہیں",
+              "en": "Cost-effective"
+            },
+            "icon": "payment"
+          }
         ]
       },
       "claims": [
         {
           "text": "Why ERPNext: complete suite of built-in tools (assets, accounting, inventory); no vendor lock-in; easy to use with a modern interface; cost-effective with no high licensing fees.",
           "kind": "documented",
-          "source_ids": ["intro"]
+          "source_ids": [
+            "intro"
+          ],
+          "quotes": [
+            "A complete suite of tools : From Assets to Accounting to Inventory, everything you need is built-in.",
+            "No vendor lock-in : Open-source means you own your data and have the freedom to customize.",
+            "Easy to use : A clean, modern interface",
+            "Cost-effective : No sky-high licensing fees."
+          ]
         }
       ],
       "transition_in": "slide_up",
@@ -178,16 +354,30 @@
       },
       "visual": {
         "template": "title",
-        "title": { "ur": "ڈیٹا آپ کا، فیصلہ آپ کا", "en": "Your data, your choice" },
-        "subtitle": { "ur": "open source کا اصل فائدہ", "en": "The real benefit of open source" }
+        "title": {
+          "ur": "ڈیٹا آپ کا، فیصلہ آپ کا",
+          "en": "Your data, your choice"
+        },
+        "subtitle": {
+          "ur": "open source کا اصل فائدہ",
+          "en": "The real benefit of open source"
+        }
       },
       "claims": [
         {
           "text": "Because ERPNext is open source, you own your data and can customize it.",
           "kind": "documented",
-          "source_ids": ["intro"]
+          "source_ids": [
+            "intro"
+          ],
+          "quotes": [
+            "Open-source means you own your data and have the freedom to customize."
+          ]
         },
-        { "text": "Meaning of vendor lock-in.", "kind": "explanation" }
+        {
+          "text": "Meaning of vendor lock-in.",
+          "kind": "explanation"
+        }
       ],
       "transition_in": "scale",
       "min_duration_s": 8
@@ -199,33 +389,125 @@
       },
       "visual": {
         "template": "diagram",
-        "heading": { "ur": "ایک سسٹم، بہت سے کام", "en": "One system, many jobs" },
+        "heading": {
+          "ur": "ایک سسٹم، بہت سے کام",
+          "en": "One system, many jobs"
+        },
         "layout": "hub",
         "nodes": [
-          { "id": "erpnext", "label": { "ur": "ERPNext ایک جگہ", "en": "ERPNext" }, "icon": "database" },
-          { "id": "accounting", "label": { "ur": "حساب کتاب", "en": "Accounting" }, "icon": "accounting" },
-          { "id": "invoices", "label": { "ur": "بل اور ادائیگیاں", "en": "Invoices & payments" }, "icon": "invoice" },
-          { "id": "stock", "label": { "ur": "اسٹاک", "en": "Stock" }, "icon": "stock" },
-          { "id": "contacts", "label": { "ur": "گاہک اور سپلائرز", "en": "Customers & suppliers" }, "icon": "customer" },
-          { "id": "projects", "label": { "ur": "پروجیکٹس اور کام", "en": "Projects & tasks" }, "icon": "check" },
-          { "id": "budgets", "label": { "ur": "بجٹ", "en": "Budgets" }, "icon": "chart" },
-          { "id": "website", "label": { "ur": "ویب سائٹ", "en": "Website" }, "icon": "cloud" }
+          {
+            "id": "erpnext",
+            "label": {
+              "ur": "ERPNext ایک جگہ",
+              "en": "ERPNext"
+            },
+            "icon": "database"
+          },
+          {
+            "id": "accounting",
+            "label": {
+              "ur": "حساب کتاب",
+              "en": "Accounting"
+            },
+            "icon": "accounting"
+          },
+          {
+            "id": "invoices",
+            "label": {
+              "ur": "بل اور ادائیگیاں",
+              "en": "Invoices & payments"
+            },
+            "icon": "invoice"
+          },
+          {
+            "id": "stock",
+            "label": {
+              "ur": "اسٹاک",
+              "en": "Stock"
+            },
+            "icon": "stock"
+          },
+          {
+            "id": "contacts",
+            "label": {
+              "ur": "گاہک اور سپلائرز",
+              "en": "Customers & suppliers"
+            },
+            "icon": "customer"
+          },
+          {
+            "id": "projects",
+            "label": {
+              "ur": "پروجیکٹس اور کام",
+              "en": "Projects & tasks"
+            },
+            "icon": "check"
+          },
+          {
+            "id": "budgets",
+            "label": {
+              "ur": "بجٹ",
+              "en": "Budgets"
+            },
+            "icon": "chart"
+          },
+          {
+            "id": "website",
+            "label": {
+              "ur": "ویب سائٹ",
+              "en": "Website"
+            },
+            "icon": "cloud"
+          }
         ],
         "edges": [
-          { "source": "erpnext", "target": "accounting" },
-          { "source": "erpnext", "target": "invoices" },
-          { "source": "erpnext", "target": "stock" },
-          { "source": "erpnext", "target": "contacts" },
-          { "source": "erpnext", "target": "projects" },
-          { "source": "erpnext", "target": "budgets" },
-          { "source": "erpnext", "target": "website" }
+          {
+            "source": "erpnext",
+            "target": "accounting"
+          },
+          {
+            "source": "erpnext",
+            "target": "invoices"
+          },
+          {
+            "source": "erpnext",
+            "target": "stock"
+          },
+          {
+            "source": "erpnext",
+            "target": "contacts"
+          },
+          {
+            "source": "erpnext",
+            "target": "projects"
+          },
+          {
+            "source": "erpnext",
+            "target": "budgets"
+          },
+          {
+            "source": "erpnext",
+            "target": "website"
+          }
         ]
       },
       "claims": [
         {
           "text": "Documented capabilities include financial tracking, invoices and payments, stock quantities, customer/supplier/contact database, tasks, budgets and publishing a website.",
           "kind": "documented",
-          "source_ids": ["intro"]
+          "source_ids": [
+            "intro"
+          ],
+          "quotes": [
+            "Keep track of the financial indicators of the organization.",
+            "Track all invoices and payments.",
+            "Know what quantity of product is available in stock.",
+            "Maintain a database of all your customers, suppliers, and contacts.",
+            "handling projects",
+            "Assign tasks and follow up on them.",
+            "Track your budgets and spending.",
+            "Publish your website."
+          ]
         }
       ],
       "transition_in": "fade",
@@ -238,25 +520,41 @@
       },
       "visual": {
         "template": "title",
-        "title": { "ur": "چھوٹے کاروبار سے بڑے ادارے تک", "en": "From small businesses to growing enterprises" }
+        "title": {
+          "ur": "چھوٹے کاروبار سے بڑے ادارے تک",
+          "en": "From small businesses to growing enterprises"
+        }
       },
       "claims": [
         {
           "text": "ERPNext suits small businesses and growing enterprises.",
           "kind": "documented",
-          "source_ids": ["intro"]
+          "source_ids": [
+            "intro"
+          ],
+          "quotes": [
+            "Whether you are a small business or a growing enterprise"
+          ]
         }
       ],
       "min_duration_s": 8
     },
     {
       "scene_id": "chapter_example",
-      "chapter_title": { "ur": "المدینہ آٹو پارٹس کی مثال", "en": "The Al-Madina Example" },
-      "narration": { "text": "اب اس بات کو ایک مثال سے سمجھتے ہیں۔" },
+      "chapter_title": {
+        "ur": "المدینہ آٹو پارٹس کی مثال",
+        "en": "The Al-Madina Example"
+      },
+      "narration": {
+        "text": "اب اس بات کو ایک مثال سے سمجھتے ہیں۔"
+      },
       "visual": {
         "template": "chapter",
         "chapter_number": 3,
-        "title": { "ur": "المدینہ آٹو پارٹس کی مثال", "en": "The Al-Madina example" }
+        "title": {
+          "ur": "المدینہ آٹو پارٹس کی مثال",
+          "en": "The Al-Madina example"
+        }
       },
       "transition_in": "wipe",
       "min_duration_s": 5
@@ -268,17 +566,47 @@
       },
       "visual": {
         "template": "business_example",
-        "heading": { "ur": "المدینہ آٹو پارٹس سے ملیے", "en": "Meet Al-Madina Auto Parts" },
+        "heading": {
+          "ur": "المدینہ آٹو پارٹس سے ملیے",
+          "en": "Meet Al-Madina Auto Parts"
+        },
         "scenario": "لاہور کی آٹو پارٹس شاپ۔ اسٹاک رجسٹر میں، بل Excel میں، ادھار الگ کاپی میں۔",
         "data_points": [
-          { "label": { "ur": "اشیاء", "en": "Items" }, "value": "2,500+" },
-          { "label": { "ur": "روزانہ بل", "en": "Daily invoices" }, "value": "120" },
-          { "label": { "ur": "سپلائرز", "en": "Suppliers" }, "value": "35" },
-          { "label": { "ur": "گودام", "en": "Warehouses" }, "value": "2" }
+          {
+            "label": {
+              "ur": "اشیاء",
+              "en": "Items"
+            },
+            "value": "2,500+"
+          },
+          {
+            "label": {
+              "ur": "روزانہ بل",
+              "en": "Daily invoices"
+            },
+            "value": "120"
+          },
+          {
+            "label": {
+              "ur": "سپلائرز",
+              "en": "Suppliers"
+            },
+            "value": "35"
+          },
+          {
+            "label": {
+              "ur": "گودام",
+              "en": "Warehouses"
+            },
+            "value": "2"
+          }
         ]
       },
       "claims": [
-        { "text": "Al-Madina Auto Parts is the course's fictional example business.", "kind": "example" }
+        {
+          "text": "Al-Madina Auto Parts is the course's fictional example business.",
+          "kind": "example"
+        }
       ],
       "transition_in": "slide_left",
       "min_duration_s": 10
@@ -290,29 +618,62 @@
       },
       "visual": {
         "template": "comparison",
-        "heading": { "ur": "آج کا طریقہ بمقابلہ ERPNext", "en": "Today vs with ERPNext" },
+        "heading": {
+          "ur": "آج کا طریقہ بمقابلہ ERPNext",
+          "en": "Today vs with ERPNext"
+        },
         "right": {
-          "title": { "ur": "آج کا طریقہ", "en": "Today" },
+          "title": {
+            "ur": "آج کا طریقہ",
+            "en": "Today"
+          },
           "tone": "negative",
           "points": [
-            { "ur": "رجسٹر، Excel اور کاپیاں", "en": "Registers, Excel and notebooks" },
-            { "ur": "ایک ہی معلومات بار بار لکھنا", "en": "Same data written again and again" },
-            { "ur": "اصل اسٹاک جاننا مشکل", "en": "Real stock is hard to know" }
+            {
+              "ur": "رجسٹر، Excel اور کاپیاں",
+              "en": "Registers, Excel and notebooks"
+            },
+            {
+              "ur": "ایک ہی معلومات بار بار لکھنا",
+              "en": "Same data written again and again"
+            },
+            {
+              "ur": "اصل اسٹاک جاننا مشکل",
+              "en": "Real stock is hard to know"
+            }
           ]
         },
         "left": {
-          "title": { "ur": "ERPNext کے ساتھ", "en": "With ERPNext" },
+          "title": {
+            "ur": "ERPNext کے ساتھ",
+            "en": "With ERPNext"
+          },
           "tone": "positive",
           "points": [
-            { "ur": "ایک ہی سسٹم", "en": "One system" },
-            { "ur": "معلومات ایک بار درج", "en": "Data entered once" },
-            { "ur": "اسٹاک اور حساب ایک جگہ", "en": "Stock and accounts in one place" }
+            {
+              "ur": "ایک ہی سسٹم",
+              "en": "One system"
+            },
+            {
+              "ur": "معلومات ایک بار درج",
+              "en": "Data entered once"
+            },
+            {
+              "ur": "اسٹاک اور حساب ایک جگہ",
+              "en": "Stock and accounts in one place"
+            }
           ]
         }
       },
       "claims": [
-        { "text": "Al-Madina's current paper/spreadsheet process (fictional).", "kind": "example" },
-        { "text": "A single system avoids re-entering the same data.", "kind": "explanation" }
+        {
+          "text": "Al-Madina's current paper/spreadsheet process (fictional).",
+          "kind": "example"
+        },
+        {
+          "text": "A single system avoids re-entering the same data.",
+          "kind": "explanation"
+        }
       ],
       "min_duration_s": 10
     },
@@ -323,62 +684,149 @@
       },
       "visual": {
         "template": "bullet_list",
-        "heading": { "ur": "المدینہ کو کیا ملے گا؟", "en": "What Al-Madina gains" },
+        "heading": {
+          "ur": "المدینہ کو کیا ملے گا؟",
+          "en": "What Al-Madina gains"
+        },
         "bullets": [
-          { "text": { "ur": "کس پارٹ کا کتنا اسٹاک ہے", "en": "Stock quantity of every part" }, "icon": "stock" },
-          { "text": { "ur": "بل اور ادائیگیوں کا حساب", "en": "Invoices and payments" }, "icon": "invoice" },
-          { "text": { "ur": "گاہک اور سپلائرز ایک جگہ", "en": "Customers and suppliers" }, "icon": "customer" },
-          { "text": { "ur": "گاہک کے لیے quotation", "en": "Quotations" }, "icon": "order" }
+          {
+            "text": {
+              "ur": "کس پارٹ کا کتنا اسٹاک ہے",
+              "en": "Stock quantity of every part"
+            },
+            "icon": "stock"
+          },
+          {
+            "text": {
+              "ur": "بل اور ادائیگیوں کا حساب",
+              "en": "Invoices and payments"
+            },
+            "icon": "invoice"
+          },
+          {
+            "text": {
+              "ur": "گاہک اور سپلائرز ایک جگہ",
+              "en": "Customers and suppliers"
+            },
+            "icon": "customer"
+          },
+          {
+            "text": {
+              "ur": "گاہک کے لیے quotation",
+              "en": "Quotations"
+            },
+            "icon": "order"
+          }
         ]
       },
       "claims": [
         {
           "text": "ERPNext helps know stock quantities, track invoices and payments, keep a customer/supplier database and prepare quotations.",
           "kind": "documented",
-          "source_ids": ["intro"]
+          "source_ids": [
+            "intro"
+          ],
+          "quotes": [
+            "Know what quantity of product is available in stock.",
+            "Track all invoices and payments.",
+            "Maintain a database of all your customers, suppliers, and contacts.",
+            "Prepare quotations."
+          ]
         },
-        { "text": "Applied to Al-Madina Auto Parts.", "kind": "example" }
+        {
+          "text": "Applied to Al-Madina Auto Parts.",
+          "kind": "example"
+        }
       ],
       "transition_in": "slide_up",
       "min_duration_s": 10
     },
     {
       "scene_id": "learning_resources",
-      "chapter_title": { "ur": "سیکھنے کے ذرائع", "en": "Where to Learn More" },
+      "chapter_title": {
+        "ur": "سیکھنے کے ذرائع",
+        "en": "Where to Learn More"
+      },
       "narration": {
         "text": "ERPNext کی دستاویزات میں سیکھنے کے کچھ ذرائع بھی بتائے گئے ہیں: Frappe School، جہاں کورسز موجود ہیں، خود ERPNext کی دستاویزات، صارفین کا فورم، اور ایک ٹیلیگرام گروپ۔ ان سب کے لنکس اس ویڈیو کی تفصیل میں موجود ہیں۔"
       },
       "visual": {
         "template": "bullet_list",
-        "heading": { "ur": "مزید کہاں سیکھیں؟", "en": "Where to learn more" },
+        "heading": {
+          "ur": "مزید کہاں سیکھیں؟",
+          "en": "Where to learn more"
+        },
         "bullets": [
-          { "text": { "ur": "Frappe School کے کورسز", "en": "Frappe School" }, "icon": "lightbulb" },
-          { "text": { "ur": "ERPNext کی documentation", "en": "Documentation" }, "icon": "report" },
-          { "text": { "ur": "یوزر فورم", "en": "User Forum" }, "icon": "user" },
-          { "text": { "ur": "ٹیلیگرام گروپ", "en": "Telegram Group" }, "icon": "user" }
+          {
+            "text": {
+              "ur": "Frappe School کے کورسز",
+              "en": "Frappe School"
+            },
+            "icon": "lightbulb"
+          },
+          {
+            "text": {
+              "ur": "ERPNext کی documentation",
+              "en": "Documentation"
+            },
+            "icon": "report"
+          },
+          {
+            "text": {
+              "ur": "یوزر فورم",
+              "en": "User Forum"
+            },
+            "icon": "user"
+          },
+          {
+            "text": {
+              "ur": "ٹیلیگرام گروپ",
+              "en": "Telegram Group"
+            },
+            "icon": "user"
+          }
         ]
       },
       "claims": [
         {
           "text": "Learning resources listed: Frappe School, documentation, user forum, Telegram group.",
           "kind": "documented",
-          "source_ids": ["intro"]
+          "source_ids": [
+            "intro"
+          ],
+          "quotes": [
+            "Frappe School - Learn Frappe Framework and ERPNext from various courses",
+            "Documentation - Extensive documentation for ERPNext.",
+            "User Forum - Engage with the community of ERPNext users and service providers.",
+            "Telegram Group - Get instant help from the community of users."
+          ]
         }
       ],
       "min_duration_s": 10
     },
     {
       "scene_id": "quiz_open_source",
-      "chapter_title": { "ur": "سوال اور خلاصہ", "en": "Quiz & Summary" },
+      "chapter_title": {
+        "ur": "سوال اور خلاصہ",
+        "en": "Quiz & Summary"
+      },
       "narration": {
         "text": "اب ایک چھوٹا سا سوال۔ ERPNext کے open source ہونے کا ایک بڑا فائدہ کیا ہے؟ جواب ہے: vendor lock-in نہیں ہوتا، اور ڈیٹا آپ کا اپنا رہتا ہے۔"
       },
-      "visual": { "template": "quiz", "question_index": 0 },
+      "visual": {
+        "template": "quiz",
+        "question_index": 0
+      },
       "claims": [
         {
           "text": "Open source means no vendor lock-in and you own your data.",
           "kind": "documented",
-          "source_ids": ["intro"]
+          "source_ids": [
+            "intro"
+          ],
+          "quotes": [
+            "Open-source means you own your data"
+          ]
         }
       ],
       "min_duration_s": 11
@@ -388,12 +836,20 @@
       "narration": {
         "text": "دوسرا سوال: documentation کے مطابق ERPNext کس قسم کے کاروبار کے لیے ہے؟ جواب: چھوٹے کاروبار بھی، اور بڑھتے ہوئے ادارے بھی۔"
       },
-      "visual": { "template": "quiz", "question_index": 1 },
+      "visual": {
+        "template": "quiz",
+        "question_index": 1
+      },
       "claims": [
         {
           "text": "ERPNext suits small businesses and growing enterprises.",
           "kind": "documented",
-          "source_ids": ["intro"]
+          "source_ids": [
+            "intro"
+          ],
+          "quotes": [
+            "Whether you are a small business or a growing enterprise"
+          ]
         }
       ],
       "min_duration_s": 10
@@ -405,15 +861,35 @@
       },
       "visual": {
         "template": "summary",
-        "heading": { "ur": "آج ہم نے سیکھا", "en": "What we learned" },
+        "heading": {
+          "ur": "آج ہم نے سیکھا",
+          "en": "What we learned"
+        },
         "points": [
-          { "ur": "ERPNext ایک business management software ہے", "en": "ERPNext is business management software" },
-          { "ur": "اسٹاک، حساب، پروجیکٹس اور گاہک ایک جگہ", "en": "Stock, finances, projects, customers" },
-          { "ur": "open source: ڈیٹا آپ کا، lock-in نہیں", "en": "Open source: your data, no lock-in" },
-          { "ur": "المدینہ کا بکھرا ریکارڈ ایک سسٹم میں", "en": "Al-Madina's records in one system" }
+          {
+            "ur": "ERPNext ایک business management software ہے",
+            "en": "ERPNext is business management software"
+          },
+          {
+            "ur": "اسٹاک، حساب، پروجیکٹس اور گاہک ایک جگہ",
+            "en": "Stock, finances, projects, customers"
+          },
+          {
+            "ur": "open source: ڈیٹا آپ کا، lock-in نہیں",
+            "en": "Open source: your data, no lock-in"
+          },
+          {
+            "ur": "المدینہ کا بکھرا ریکارڈ ایک سسٹم میں",
+            "en": "Al-Madina's records in one system"
+          }
         ]
       },
-      "claims": [{ "text": "Recap of documented points above.", "kind": "explanation" }],
+      "claims": [
+        {
+          "text": "Recap of documented points above.",
+          "kind": "explanation"
+        }
+      ],
       "min_duration_s": 10
     },
     {
@@ -423,9 +899,15 @@
       },
       "visual": {
         "template": "outro",
-        "call_to_action": { "ur": "اگلا سبق ضرور دیکھیں", "en": "Watch the next lesson" },
+        "call_to_action": {
+          "ur": "اگلا سبق ضرور دیکھیں",
+          "en": "Watch the next lesson"
+        },
         "next_lesson_id": "S02E02",
-        "next_lesson_title": { "ur": "ERPNext کی اہم خصوصیات", "en": "Key Features of ERPNext" }
+        "next_lesson_title": {
+          "ur": "ERPNext کی اہم خصوصیات",
+          "en": "Key Features of ERPNext"
+        }
       },
       "min_duration_s": 10
     }
@@ -437,10 +919,22 @@
         "en": "What is one big benefit of ERPNext being open source?"
       },
       "options": [
-        { "ur": "صرف ایک ملک میں چلتا ہے", "en": "It works in only one country" },
-        { "ur": "vendor lock-in نہیں، ڈیٹا آپ کا", "en": "No vendor lock-in, you own the data" },
-        { "ur": "ہر سال بھاری licensing fees", "en": "Heavy yearly licensing fees" },
-        { "ur": "صرف بڑی کمپنیوں کے لیے", "en": "Only for large companies" }
+        {
+          "ur": "صرف ایک ملک میں چلتا ہے",
+          "en": "It works in only one country"
+        },
+        {
+          "ur": "vendor lock-in نہیں، ڈیٹا آپ کا",
+          "en": "No vendor lock-in, you own the data"
+        },
+        {
+          "ur": "ہر سال بھاری licensing fees",
+          "en": "Heavy yearly licensing fees"
+        },
+        {
+          "ur": "صرف بڑی کمپنیوں کے لیے",
+          "en": "Only for large companies"
+        }
       ],
       "correct_index": 1,
       "explanation": "open source ہونے کی وجہ سے ڈیٹا آپ کا اپنا رہتا ہے اور آپ کسی ایک کمپنی کے پابند نہیں ہوتے۔"
@@ -451,9 +945,18 @@
         "en": "Which businesses is ERPNext suited for?"
       },
       "options": [
-        { "ur": "صرف بڑی کمپنیاں", "en": "Only large companies" },
-        { "ur": "چھوٹے کاروبار اور بڑھتے ادارے", "en": "Small businesses and growing enterprises" },
-        { "ur": "صرف سرکاری ادارے", "en": "Only government bodies" }
+        {
+          "ur": "صرف بڑی کمپنیاں",
+          "en": "Only large companies"
+        },
+        {
+          "ur": "چھوٹے کاروبار اور بڑھتے ادارے",
+          "en": "Small businesses and growing enterprises"
+        },
+        {
+          "ur": "صرف سرکاری ادارے",
+          "en": "Only government bodies"
+        }
       ],
       "correct_index": 1,
       "explanation": "documentation کے مطابق ERPNext چھوٹے کاروباروں اور بڑھتے ہوئے اداروں دونوں کے لیے موزوں ہے۔"

@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from pydantic.json_schema import JsonSchemaMode
 
 from evf.config import REPO_ROOT, get_settings
+from evf.generate.generator import GenerationError, LessonGenerator, build_brief, write_lesson
 from evf.logging import configure_logging, get_logger
 from evf.qa.probe import VideoSpec, check_video
 from evf.qa.stills import contact_sheet, extract_stills, review_frames
@@ -23,8 +24,16 @@ from evf.render.assemble import assemble as assemble_chunks
 from evf.render.assemble import sha256
 from evf.render.plan import RenderGateError, prepare_render
 from evf.review import render_review_sheet
-from evf.schemas.course import load_course
+from evf.schemas.course import LessonStatus, load_course
+from evf.schemas.course_edit import set_lesson_status
 from evf.schemas.lesson import Lesson
+from evf.sources.fetch import (
+    SourceFetchError,
+    fetch_source,
+    load_source,
+    save_source,
+    source_slug,
+)
 from evf.subtitles.cues import build_cues
 from evf.text.urdu import contains_urdu, normalize_urdu
 from evf.timeline import (
@@ -327,6 +336,105 @@ def assemble(
             newline="\n",
         )
     typer.echo(f"{len(chunks)} chunk(s) -> {out} (sha256 {digest[:12]})")
+
+
+@app.command("fetch-source")
+def fetch_source_cmd(
+    urls: Annotated[list[str], typer.Argument(help="Official documentation URLs.")],
+    out_dir: Annotated[Path, typer.Option(help="Where fetched pages are saved.")] = Path(
+        "build/sources"
+    ),
+) -> None:
+    """Fetch official documentation pages as Markdown (saved as JSON, not committed)."""
+    for url in urls:
+        try:
+            doc = fetch_source(url)
+        except SourceFetchError as exc:
+            typer.secho(f"✗ {exc}", fg="red", err=True)
+            raise typer.Exit(1) from exc
+        path = save_source(doc, out_dir)
+        typer.echo(f"{doc.title} (updated {doc.updated or '?'}) -> {path}")
+
+
+@app.command()
+def generate(
+    lesson_id: Annotated[str, typer.Argument(help="For example S02E02.")],
+    duration: Annotated[int, typer.Option(help="Target length in seconds.")] = 360,
+    effort: Annotated[str, typer.Option(help="low | medium | high | xhigh | max")] = "high",
+    sources_dir: Annotated[Path, typer.Option(help="Cache of fetched pages.")] = Path(
+        "build/sources"
+    ),
+    report: Annotated[Path | None, typer.Option(help="Write a generation report JSON.")] = None,
+    force: Annotated[bool, typer.Option(help="Overwrite an existing lesson.")] = False,
+    course_path: Annotated[Path, typer.Option("--course", exists=True)] = DEFAULT_COURSE,
+) -> None:
+    """Draft a lesson script with Claude from its official sources (status: script_draft)."""
+    import datetime as dt
+
+    s = get_settings()
+    course_data = load_course(course_path)
+    planned = course_data.find_lesson(lesson_id)
+    if planned is None:
+        typer.secho(f"✗ {lesson_id} is not in {course_path}", fg="red", err=True)
+        raise typer.Exit(1)
+    target = s.content_dir / "lessons" / lesson_id / "lesson.json"
+    if target.exists() and not force:
+        typer.secho(f"✗ {target} exists (use --force to replace it)", fg="red", err=True)
+        raise typer.Exit(1)
+    if s.anthropic_api_key is None:
+        typer.secho("✗ ANTHROPIC_API_KEY is not set", fg="red", err=True)
+        raise typer.Exit(1)
+
+    docs = []
+    for url in planned.source_urls:
+        cached = sources_dir / f"{source_slug(str(url))}.json"
+        doc = load_source(cached) if cached.exists() else fetch_source(str(url))
+        save_source(doc, sources_dir)
+        docs.append(doc)
+
+    from anthropic import Anthropic
+
+    client = Anthropic(api_key=s.anthropic_api_key.get_secret_value())
+    today = dt.date.today().isoformat()
+    brief = build_brief(course_data, lesson_id, docs, today=today, duration_target_s=duration)
+    generator = LessonGenerator(client, model=s.llm_model, effort=effort)
+    try:
+        result = generator.generate(brief)
+    except GenerationError as exc:
+        typer.secho(f"✗ {exc}", fg="red", err=True)
+        raise typer.Exit(1) from exc
+
+    cost = result.usage.cost_usd(result.model)
+    summary = {
+        "lesson_id": lesson_id,
+        "model": result.model,
+        "effort": effort,
+        "attempts": result.attempts,
+        "ok": result.ok,
+        "problems": result.problems,
+        "usage": asdict(result.usage),
+        "cost_usd": round(cost, 4) if cost is not None else None,
+        "sources": [{"url": d.url, "updated": d.updated, "sha256": d.sha256} for d in docs],
+    }
+    if report:
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(
+            json.dumps(summary, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+    typer.echo(json.dumps(summary, ensure_ascii=False, indent=2))
+    if not result.ok or result.lesson is None:
+        typer.secho("✗ the draft still fails checks; nothing was written", fg="red", err=True)
+        raise typer.Exit(1)
+
+    path = write_lesson(result.lesson, s.content_dir)
+    tl = build_timeline(result.lesson, fps=s.fps, width=s.width, height=s.height)
+    path.with_name("REVIEW.md").write_text(
+        render_review_sheet(result.lesson, tl), encoding="utf-8", newline="\n"
+    )
+    set_lesson_status(course_path, lesson_id, LessonStatus.SCRIPT_DRAFT)
+    typer.secho(f"✓ {lesson_id} drafted -> {path} (status: script_draft)", fg="green")
 
 
 if __name__ == "__main__":

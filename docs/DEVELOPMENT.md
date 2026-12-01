@@ -29,6 +29,9 @@ cd video && npm run typecheck && npm test
 | `evf qa-stills <file.mp4> <props.json> [--out dir]` | One review still per scene + contact sheet |
 | `evf render-plan <ID> [--chunks N] [--no-burn-subtitles] [--allow-unapproved]` | Approval gate + render props + chunk matrix (used by *Render lesson*) |
 | `evf assemble <chunk.mp4…> --out final.mp4 [--manifest m.json]` | Lossless join of chunk renders |
+| `evf fetch-source <url…> [--out-dir build/sources]` | Fetch official pages as Markdown (not committed) |
+| `evf generate <ID> [--duration S] [--effort high] [--report r.json] [--force]` | Draft a lesson with Claude (needs `ANTHROPIC_API_KEY`); writes `lesson.json`, `REVIEW.md` and sets `script_draft` |
+| `evf review-frames <props.json>` | One review frame per scene (used by *Layout check*) |
 | `evf review <lesson.json> [--out REVIEW.md]` | Human-readable script review sheet: narration, on-screen text, claims and sources per scene |
 
 ## Adding a new lesson *(manual path until Phase 5 automates it)*

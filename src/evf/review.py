@@ -111,7 +111,10 @@ def render_review_sheet(lesson: Lesson, timeline: Timeline) -> str:
             out += ["| Kind | Statement | Source |", "|---|---|---|"]
             for c in scene.claims:
                 cited = ", ".join(f"[{i}]({sources[i].url})" for i in c.source_ids) or "-"
-                out.append(f"| {_KIND_LABEL[c.kind]} | {_cell(c.text)} | {cited} |")
+                statement = _cell(c.text)
+                if c.quotes:
+                    statement += "".join(f"<br>“<i>{_cell(q)}</i>”" for q in c.quotes)
+                out.append(f"| {_KIND_LABEL[c.kind]} | {statement} | {cited} |")
             out.append("")
 
     out += [
