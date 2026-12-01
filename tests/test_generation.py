@@ -146,11 +146,25 @@ def test_split_sections_and_budgets() -> None:
     assert "business management" in only and "lock-in" not in only
 
 
+def test_plan_digest_covers_every_page() -> None:
+    """Several long pages: every page and heading appears, openings first (regression)."""
+    pages = []
+    for n in range(4):
+        body = f"Overview of module {n}. " + "word " * 400
+        md = body + "".join(f"\n\n## Topic {n}-{k}\n\n" + "text " * 400 for k in range(12))
+        pages.append((f"src{n + 1}", _doc(md)))
+    digest = sources_for_plan(pages, budget_tokens=1800)
+    assert len(digest) <= int(1800 * 2.7)
+    for n in range(4):
+        assert f"Overview of module {n}." in digest
+        assert f'heading="Topic {n}-11"' in digest
+
+
 # ---------------------------------------------------------------- prompts
 def test_plan_prompt_carries_rules_outline_and_sources() -> None:
     course = load_course(COURSE_PATH)
-    brief = build_brief(course, "S02E02", [_doc()], today="2026-12-01")
-    assert brief.next_lesson is not None and brief.next_lesson[0] == "S02E03"
+    brief = build_brief(course, "S02E01", [_doc()], today="2026-12-01")
+    assert brief.next_lesson is not None and brief.next_lesson[0] == "S02E02"
     prompt = plan_prompt(brief, sources_for_plan(brief.sources, 1800), reference_outline())
     assert "Do not fill gaps from memory" in prompt
     assert "central_hub [title]" in prompt  # the S02E01 outline

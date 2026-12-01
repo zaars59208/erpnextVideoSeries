@@ -34,10 +34,18 @@ seasons:
         status: script_approved
       - lesson_id: S02E02
         title: { ur: ERPNext کی اہم خصوصیات, en: Key Features of ERPNext }
-        source_urls: [https://docs.frappe.io/erpnext/introduction]
+        # A tour of the four modules Al-Madina uses most; Seasons 5-8 go deep on each.
+        source_urls:
+          - https://docs.frappe.io/erpnext/selling
+          - https://docs.frappe.io/erpnext/buying
+          - https://docs.frappe.io/erpnext/stock
+          - https://docs.frappe.io/erpnext/accounting-introduction
       - lesson_id: S02E03
         title: { ur: ERPNext کے پیچھے کی ٹیکنالوجی, en: "Under the Hood: Frappe Framework" }
-        source_urls: [https://docs.frappe.io/erpnext/introduction]
+        # Frappe's own introduction and "why" pages; setup commands belong to Season 3.
+        source_urls:
+          - https://docs.frappe.io/framework/user/en/introduction
+          - https://docs.frappe.io/framework/user/en/basics/why
 
   - number: 3
     title: { ur: انسٹالیشن اور سیٹ اپ, en: Installation and Setup }

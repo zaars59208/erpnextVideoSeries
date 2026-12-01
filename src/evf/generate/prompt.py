@@ -110,18 +110,46 @@ def _section_block(sec: Section, body: str) -> str:
 
 
 def sources_for_plan(sources: list[tuple[str, SourceDoc]], budget_tokens: int) -> str:
-    """All sections in full if they fit; otherwise each section's heading and opening."""
-    sections = [s for sid, doc in sources for s in split_sections(sid, doc.markdown)]
+    """All sections in full if they fit; otherwise a fair digest that covers every page.
+
+    Every section keeps its heading (so the plan can cite it). The room left is given to
+    each page's opening section first (the page's own overview), then shared by the rest.
+    Scenes later receive the sections they cite in full.
+    """
+    per_page = [split_sections(sid, doc.markdown) for sid, doc in sources]
+    sections = [s for page in per_page for s in page]
     full = "\n".join(_section_block(s, s.text) for s in sections)
     if estimate_tokens(full) <= budget_tokens:
         return full
-    per = max(120, budget_tokens * 3 // max(len(sections), 1) - 80)
-    out = []
-    for s in sections:
-        body = s.text if len(s.text) <= per else s.text[:per].rsplit(" ", 1)[0] + " [...]"
-        out.append(_section_block(s, body))
-    text = "\n".join(out)
-    return text[: budget_tokens * 3]
+
+    budget_chars = int(budget_tokens * 2.7)
+    bodies = {s.ref: "" for s in sections}
+
+    def size() -> int:
+        return len("\n".join(_section_block(s, bodies[s.ref]) for s in sections))
+
+    def clip(text: str, chars: int) -> str:
+        if len(text) <= chars:
+            return text
+        cut = text[: max(chars - 6, 0)].rsplit(" ", 1)[0]  # room for " [...]"
+        return cut + " [...]" if cut else ""
+
+    room = budget_chars - size()
+    openings = [page[0] for page in per_page if page]
+    if room > 0 and openings:
+        for s in openings:
+            bodies[s.ref] = clip(s.text, min(600, room // len(openings)))
+    room = budget_chars - size()
+    rest = [s for s in sections if s not in openings]
+    if room > 0 and rest:
+        share = room // len(rest) - 8
+        if share >= 40:
+            for s in rest:
+                bodies[s.ref] = clip(s.text, share)
+    out = [_section_block(s, bodies[s.ref]) for s in sections]
+    while out and len("\n".join(out)) > budget_chars:  # headings alone too long: rare
+        out.pop()
+    return "\n".join(out)
 
 
 def sources_for_scene(
