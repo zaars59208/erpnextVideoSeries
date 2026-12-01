@@ -92,6 +92,21 @@ def test_quotes_match_through_markdown_and_whitespace() -> None:
     assert normalize_for_match("“Hi”  **there**") == '"hi" there'
 
 
+def test_quotes_match_across_a_word_the_page_splits() -> None:
+    # Real case from docs.frappe.io/erpnext/selling (S02E02 run 46596806202).
+    page = "### Can one Sales Order be billed in parts?\n\nY\n\nes. Create multiple Delivery Notes."
+    doc = SourceDoc(
+        url="https://docs.frappe.io/erpnext/selling",
+        title="Selling",
+        updated=None,
+        retrieved_on="2026-12-01",
+        sha256="0" * 64,
+        markdown=page,
+    )
+    assert quote_in_source("Yes. Create multiple Delivery Notes.", doc)
+    assert not quote_in_source("Yes. Create several Delivery Notes.", doc)
+
+
 def _lesson_dict() -> dict[str, Any]:
     data = json.loads(S02E01.read_text(encoding="utf-8"))
     assert isinstance(data, dict)

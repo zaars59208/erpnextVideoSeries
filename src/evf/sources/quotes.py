@@ -25,8 +25,17 @@ def normalize_for_match(text: str) -> str:
 
 
 def quote_in_source(quote: str, doc: SourceDoc) -> bool:
+    """True if the quote appears on the page. Every character must match in
+    order; only whitespace is allowed to differ, because official pages
+    sometimes break a word in their own Markdown (S02E02's selling page has
+    "Y\\n\\nes." for "Yes."), which a faithful quote cannot reproduce."""
     needle = normalize_for_match(quote)
-    return bool(needle) and needle in normalize_for_match(doc.markdown)
+    if not needle:
+        return False
+    hay = normalize_for_match(doc.markdown)
+    if needle in hay:
+        return True
+    return _SPACE.sub("", needle) in _SPACE.sub("", hay)
 
 
 def quote_problems(lesson: Lesson, docs: Mapping[str, SourceDoc]) -> list[str]:
