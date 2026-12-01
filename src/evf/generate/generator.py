@@ -17,6 +17,7 @@ The result is a *draft*: it is written with status `script_draft`; only a human 
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from functools import cache
@@ -353,11 +354,14 @@ def _check_quotes(claim: Claim, cited: list[SourceDoc], notes: list[str] | None)
     return problems
 
 
+# Al-Madina Auto Parts in Latin or Urdu script (المدینہ / مدینہ and spelling variants).
+_ABOUT_EXAMPLE_BUSINESS = re.compile(r"al[\s-]*madina|مدین", re.IGNORECASE)
+
+
 def scene_problems(
     scene: Scene,
     source_ids: Mapping[str, SourceDoc],
     *,
-    template: str,
     notes: list[str] | None = None,
 ) -> list[str]:
     problems: list[str] = []
@@ -383,8 +387,12 @@ def scene_problems(
             continue
         if claim.kind is not ClaimKind.DOCUMENTED:
             continue
-        if template in ("business_example", "dashboard"):
-            problems.append("Al-Madina scenes make only 'example' claims, never 'documented'")
+        if _ABOUT_EXAMPLE_BUSINESS.search(claim.text):
+            # Al-Madina is fictional, so a claim about it is an example by definition.
+            claim.kind, claim.source_ids, claim.quotes = ClaimKind.EXAMPLE, [], []
+            if notes is not None:
+                notes.append(f"claim about Al-Madina relabelled 'example': {claim.text!r}")
+            continue
         if not claim.quotes:
             problems.append(f"documented claim has no verbatim quote: {claim.text!r}")
             continue
@@ -537,7 +545,7 @@ class LessonGenerator:
             except ValidationError as exc:
                 return None, _validation_messages(exc)
             notes: list[str] = []
-            problems = scene_problems(scene, source_ids, template=planned.template, notes=notes)
+            problems = scene_problems(scene, source_ids, notes=notes)
             if not problems:
                 self.notes += [f"scene {planned.scene_id}: {n}" for n in notes]
             return scene, problems

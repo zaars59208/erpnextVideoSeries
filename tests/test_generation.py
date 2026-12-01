@@ -24,6 +24,7 @@ from evf.generate.generator import (
     normalize_plan,
     plan_problems,
     scene_output_model,
+    scene_problems,
 )
 from evf.generate.llm import DailyLimitError, GroqJSON, LLMError, OutputError, parse_reset
 from evf.generate.prompt import (
@@ -37,7 +38,7 @@ from evf.generate.prompt import (
 )
 from evf.schemas.course import LessonStatus, load_course
 from evf.schemas.course_edit import set_lesson_status
-from evf.schemas.lesson import Lesson
+from evf.schemas.lesson import Lesson, Scene
 from evf.sources.fetch import SourceDoc, SourceFetchError, fetch_source, parse_markdown_page
 from evf.sources.quotes import (
     closest_passage,
@@ -549,6 +550,47 @@ def test_generation_repairs_a_scene_with_an_unfound_quote() -> None:
     repair_prompt = fake.calls[4]["messages"][0]["content"]
     assert "quote not found word for word" in repair_prompt
     assert "ERPNext is free forever" in repair_prompt
+
+
+def test_al_madina_scene_relabels_its_claims_and_keeps_erpnext_facts() -> None:
+    # S02E02 run 3 failed 5 repairs on a business_example scene marking claims documented.
+    data = _lesson_dict()
+    raw = next(s for s in data["scenes"] if s["visual"]["template"] == "business_example")
+    quote = next(
+        q for s in data["scenes"] for c in s.get("claims", []) for q in c.get("quotes", [])
+    )
+    raw = copy.deepcopy(raw)
+    raw["claims"] = [
+        {
+            "text": "Al-Madina Auto Parts bills a service job",
+            "kind": "documented",
+            "source_ids": ["src1"],
+            "quotes": ["not on the page at all"],
+        },
+        {
+            "text": "المدینہ آٹو پارٹس سروس بیچتا ہے",
+            "kind": "documented",
+            "source_ids": ["src1"],
+            "quotes": [quote],
+        },
+        {
+            "text": "An ERPNext fact",
+            "kind": "documented",
+            "source_ids": ["src1"],
+            "quotes": [quote],
+        },
+    ]
+    scene = Scene.model_validate(raw)
+    notes: list[str] = []
+    assert scene_problems(scene, {"src1": _doc(_real_page_text())}, notes=notes) == []
+    kinds = [c.kind.value for c in scene.claims]
+    assert kinds == ["example", "example", "documented"]
+    assert scene.claims[0].source_ids == [] and scene.claims[0].quotes == []
+    assert scene.claims[2].quotes == [quote]
+    assert len(notes) == 2 and all("relabelled 'example'" in n for n in notes)
+    # an ERPNext fact in an Al-Madina scene still needs a real quote
+    scene.claims[2].quotes = ["ERPNext is free forever"]
+    assert scene_problems(scene, {"src1": _doc(_real_page_text())})
 
 
 def test_generation_corrects_a_near_miss_quote_without_a_repair() -> None:

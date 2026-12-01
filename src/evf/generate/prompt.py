@@ -312,7 +312,10 @@ TEMPLATE_HINTS: dict[str, str] = {
     "workflow": "2-8 ordered steps; give `doctype` when a step is an official ERPNext document.",
     "diagram": "layout hub (first node is the hub), hierarchy or grid; at most 10 nodes, short "
     "labels; edges reference node ids.",
-    "business_example": "An Al-Madina scenario with up to 6 data points. All claims 'example'.",
+    "business_example": (
+        "An Al-Madina scenario with up to 6 data points. Claims about Al-Madina are 'example'; "
+        "an ERPNext fact the scenario relies on may be 'documented' with its quote."
+    ),
     "dashboard": "Illustrative Al-Madina figures only; all claims 'example'.",
     "quiz": "Instead of a visual, write `question`: a bilingual question, 3 or 4 bilingual "
     "options (every `ur` with Urdu words), correct_index (0-based) and a one-sentence Urdu "
@@ -370,7 +373,8 @@ def scene_prompt(ctx: SceneContext) -> str:
         "    checked automatically; a quote that is not found word for word fails the scene.",
         "  * explanation: your own teaching wording, analogies, recaps. It may NOT introduce any",
         "    ERPNext fact that the sources do not state.",
-        "  * example: anything about Al-Madina Auto Parts (never documented).",
+        "  * example: anything about Al-Madina Auto Parts. Never mark a claim about Al-Madina",
+        "    as documented; state the ERPNext fact behind it as a separate documented claim.",
         f"- Template: {TEMPLATE_HINTS.get(ctx.template, '')}",
         "- Speak these glossary terms where they fit naturally: " + ", ".join(ctx.glossary_terms),
         "",
