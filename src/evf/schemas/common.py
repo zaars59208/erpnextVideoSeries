@@ -46,7 +46,17 @@ def _official_url(value: str) -> str:
 
 
 NonEmptyStr = Annotated[str, StringConstraints(min_length=1)]
-UrduText = Annotated[str, StringConstraints(min_length=1), AfterValidator(_require_urdu)]
+URDU_TEXT_DESCRIPTION = (
+    "Urdu, written in Urdu script (Arabic letters, like اردو), never English or Roman Urdu. "
+    "Official English ERPNext terms may stay in Latin script inside the Urdu sentence."
+)
+UrduText = Annotated[
+    str,
+    StringConstraints(min_length=1),
+    AfterValidator(_require_urdu),
+    # Shown in the JSON Schema, which is also what the generation model reads.
+    Field(description=URDU_TEXT_DESCRIPTION),
+]
 """Text that must contain Urdu script. English technical terms may be mixed in."""
 
 EnglishText = Annotated[str, StringConstraints(min_length=1)]
@@ -59,7 +69,9 @@ class BilingualText(StrictModel):
     """On-screen text. ``ur`` is primary; ``en`` keeps the official English term."""
 
     ur: UrduText
-    en: EnglishText | None = None
+    en: EnglishText | None = Field(
+        None, description="The same text in English, keeping the official English term."
+    )
 
 
 class SeasonEpisode(StrictModel):

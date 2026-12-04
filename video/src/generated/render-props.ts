@@ -2,11 +2,20 @@
 
 export type SchemaVersion = "1.0";
 export type LessonId = string;
+/**
+ * Urdu, written in Urdu script (Arabic letters, like اردو), never English or Roman Urdu. Official English ERPNext terms may stay in Latin script inside the Urdu sentence.
+ */
 export type Ur = string;
+/**
+ * The same text in English, keeping the official English term.
+ */
 export type En = string | null;
 export type Language = "ur";
 export type Difficulty = "beginner" | "intermediate" | "advanced";
 export type DurationTargetS = number;
+/**
+ * Urdu, written in Urdu script (Arabic letters, like اردو), never English or Roman Urdu. Official English ERPNext terms may stay in Latin script inside the Urdu sentence.
+ */
 export type Summary = string;
 export type BusinessContext = string;
 /**
@@ -32,6 +41,9 @@ export type Updated = string | null;
  */
 export type Sha256 = string | null;
 export type Term = string;
+/**
+ * Urdu, written in Urdu script (Arabic letters, like اردو), never English or Roman Urdu. Official English ERPNext terms may stay in Latin script inside the Urdu sentence.
+ */
 export type ExplanationUr = string;
 export type Glossary = GlossaryTerm[];
 /**
@@ -134,6 +146,9 @@ export type Target = string;
 export type Edges = DiagramEdge[];
 export type Template7 = "business_example";
 export type Business = string;
+/**
+ * Urdu, written in Urdu script (Arabic letters, like اردو), never English or Roman Urdu. Official English ERPNext terms may stay in Latin script inside the Urdu sentence.
+ */
 export type Scenario = string;
 export type Value = string;
 /**
@@ -204,6 +219,9 @@ export type Transition = "none" | "fade" | "slide_left" | "slide_up" | "scale" |
  */
 export type Options = [BilingualText, BilingualText, ...BilingualText[]];
 export type CorrectIndex = number;
+/**
+ * Urdu, written in Urdu script (Arabic letters, like اردو), never English or Roman Urdu. Official English ERPNext terms may stay in Latin script inside the Urdu sentence.
+ */
 export type Explanation = string;
 /**
  * @maxItems 10

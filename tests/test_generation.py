@@ -760,6 +760,40 @@ def test_schema_problems_say_what_was_written_and_how_to_fix_it() -> None:
     assert any("you wrote 'Al-Madina sells brake pads" in m for m in messages)
 
 
+def test_model_schema_tells_which_fields_are_urdu() -> None:
+    """The model reads the JSON schema: Urdu-only fields must say so there (run #4 of S02E02
+    wrote `scenario` and data point labels in English because nothing told it otherwise)."""
+    schema = scene_output_model("business_example").model_json_schema()
+    defs = schema["$defs"]
+    scenario = defs["BusinessExampleVisual"]["properties"]["scenario"]
+    label_ur = defs["BilingualText"]["properties"]["ur"]
+    for field_schema in (scenario, label_ur):
+        assert "Urdu script" in field_schema["description"]
+        assert "never English" in field_schema["description"]
+
+
+def test_scene_prompt_asks_for_urdu_script_up_front() -> None:
+    from evf.generate.prompt import SceneContext, scene_prompt
+
+    ctx = SceneContext(
+        brief=_brief(),
+        objectives=["objective"],
+        glossary_terms=["Sales Invoice"],
+        outline=["intro", "standard_goods_sale"],
+        index=1,
+        scene_id="standard_goods_sale",
+        template="business_example",
+        scene_brief="Al-Madina sells brake pads",
+        seconds=20,
+        previous_narration=None,
+        example=None,
+        sources_text="",
+    )
+    prompt = scene_prompt(ctx)
+    assert "`scenario`" in prompt and "never in English or Roman Urdu" in prompt
+    assert "`label.ur` an Urdu word" in prompt
+
+
 # ---------------------------------------------------------------- catalogue edits
 def test_set_lesson_status_edits_one_line(tmp_path: Path) -> None:
     path = tmp_path / "course.yaml"
