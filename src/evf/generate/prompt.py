@@ -313,8 +313,11 @@ TEMPLATE_HINTS: dict[str, str] = {
     "diagram": "layout hub (first node is the hub), hierarchy or grid; at most 10 nodes, short "
     "labels; edges reference node ids.",
     "business_example": (
-        "An Al-Madina scenario with up to 6 data points. Claims about Al-Madina are 'example'; "
-        "an ERPNext fact the scenario relies on may be 'documented' with its quote."
+        "An Al-Madina scenario with up to 6 data points. `scenario` is one short Urdu sentence in "
+        "Urdu script (like 'گاہک نے 4 بریک پیڈز خریدے، Sales Invoice بنی۔'), never an English "
+        "sentence. Each data point: `label.ur` an Urdu word or two (like 'مقدار', 'کل رقم'), "
+        "`label.en` its English, `value` a number or amount. Claims about Al-Madina are "
+        "'example'; an ERPNext fact the scenario relies on may be 'documented' with its quote."
     ),
     "dashboard": "Illustrative Al-Madina figures only; all claims 'example'.",
     "quiz": "Instead of a visual, write `question`: a bilingual question, 3 or 4 bilingual "
@@ -366,6 +369,9 @@ def scene_prompt(ctx: SceneContext) -> str:
         "the intro.",
         f"- On-screen Urdu (`ur`) at most {MAX_ONSCREEN_UR_CHARS} characters; `en` a short English "
         "label. The narration carries the detail.",
+        "- Urdu script everywhere Urdu is asked for: every `ur` field, `scenario`, `explanation`"
+        " and the narration are written in Urdu letters (اردو), never in English or Roman Urdu."
+        " Only `en` fields, `value`s and claim texts may be English.",
         "- claims: one entry per statement the scene makes:",
         "  * documented: stated by a SOURCE section. source_ids = the source id (like src1);",
         "    quotes = 1-2 extracts copied character for character from that source (at most",

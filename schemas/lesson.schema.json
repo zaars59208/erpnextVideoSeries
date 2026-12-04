@@ -5,6 +5,7 @@
       "description": "On-screen text. ``ur`` is primary; ``en`` keeps the official English term.",
       "properties": {
         "ur": {
+          "description": "Urdu, written in Urdu script (Arabic letters, like اردو), never English or Roman Urdu. Official English ERPNext terms may stay in Latin script inside the Urdu sentence.",
           "minLength": 1,
           "title": "Ur",
           "type": "string"
@@ -20,6 +21,7 @@
             }
           ],
           "default": null,
+          "description": "The same text in English, keeping the official English term.",
           "title": "En"
         }
       },
@@ -101,6 +103,7 @@
           "type": "string"
         },
         "scenario": {
+          "description": "Urdu, written in Urdu script (Arabic letters, like اردو), never English or Roman Urdu. Official English ERPNext terms may stay in Latin script inside the Urdu sentence.",
           "minLength": 1,
           "title": "Scenario",
           "type": "string"
@@ -543,6 +546,7 @@
           "type": "string"
         },
         "explanation_ur": {
+          "description": "Urdu, written in Urdu script (Arabic letters, like اردو), never English or Roman Urdu. Official English ERPNext terms may stay in Latin script inside the Urdu sentence.",
           "minLength": 1,
           "title": "Explanation Ur",
           "type": "string"
@@ -847,6 +851,7 @@
           "type": "integer"
         },
         "explanation": {
+          "description": "Urdu, written in Urdu script (Arabic letters, like اردو), never English or Roman Urdu. Official English ERPNext terms may stay in Latin script inside the Urdu sentence.",
           "minLength": 1,
           "title": "Explanation",
           "type": "string"
@@ -1332,6 +1337,7 @@
       "type": "integer"
     },
     "summary": {
+      "description": "Urdu, written in Urdu script (Arabic letters, like اردو), never English or Roman Urdu. Official English ERPNext terms may stay in Latin script inside the Urdu sentence.",
       "minLength": 1,
       "title": "Summary",
       "type": "string"
