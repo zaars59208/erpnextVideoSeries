@@ -20,7 +20,9 @@ from evf.generate.generator import (
     GenerationError,
     LessonGenerator,
     LessonPlan,
+    _validation_messages,
     build_brief,
+    checkpoint_mismatch,
     normalize_plan,
     plan_problems,
     scene_output_model,
@@ -619,11 +621,143 @@ def test_generation_gives_up_and_writes_nothing() -> None:
             return json.dumps(_plan_from_s02e01(), ensure_ascii=False)
         return "not json"
 
-    llm, _ = _llm(FakeGroq(respond))
+    fake = FakeGroq(respond)
+    llm, _ = _llm(fake)
     result = LessonGenerator(llm).generate(_brief())
     assert not result.ok and result.lesson is None
-    assert result.repairs == 2
+    # each scene: 2 repairs, then a fresh attempt with 1 repair; 3 such scenes, then stop
+    assert result.repairs == 3 * 4
+    assert len(fake.calls) == 1 + 3 * 5
     assert "not valid JSON" in result.problems[0]
+    assert any("stopped after 3 scenes in a row failed" in p for p in result.problems)
+
+
+# ---------------------------------------------------------------- resilience and resume
+def _scene_id_of(kw: dict[str, Any]) -> str:
+    prompt = str(kw["messages"][0]["content"])
+    return prompt.split("(`", 1)[1].split("`", 1)[0]
+
+
+def _by_scene(broken: dict[str, int] | None = None) -> Callable[[dict[str, Any], int], str]:
+    """Answers each scene request with that scene's S02E01 output. A scene in `broken`
+    gets unusable output for its first N requests (N = -1: always)."""
+    plan = _plan_from_s02e01()
+    outputs = dict(zip([s["scene_id"] for s in plan["scenes"]], _scene_outputs(), strict=True))
+    seen: dict[str, int] = {}
+    broken = broken or {}
+
+    def respond(kw: dict[str, Any], n: int) -> str:
+        if kw["response_format"]["json_schema"]["name"] == "lesson_plan":
+            return json.dumps(plan, ensure_ascii=False)
+        sid = _scene_id_of(kw)
+        seen[sid] = seen.get(sid, 0) + 1
+        limit = broken.get(sid, 0)
+        if limit == -1 or seen[sid] <= limit:
+            return "not json"
+        return json.dumps(outputs[sid], ensure_ascii=False)
+
+    return respond
+
+
+def _saver() -> tuple[list[dict[str, Any]], Callable[[dict[str, Any]], None]]:
+    saved: list[dict[str, Any]] = []
+    return saved, lambda c: saved.append(json.loads(json.dumps(c, ensure_ascii=False)))
+
+
+def test_a_failed_scene_does_not_stop_the_run_and_resume_redoes_only_it() -> None:
+    ids = [s["scene_id"] for s in _plan_from_s02e01()["scenes"]]
+    bad = ids[4]
+    fake = FakeGroq(_by_scene({bad: -1}))
+    llm, _ = _llm(fake)
+    saved, save = _saver()
+    transcript: list[dict[str, Any]] = []
+    result = LessonGenerator(llm, record=transcript.append, save=save).generate(_brief())
+
+    assert not result.ok and result.lesson is None
+    assert any(p.startswith(f"scene {bad}: ") for p in result.problems)
+    assert f"{len(ids) - 1} of {len(ids)} scenes are done" in result.problems[-1]
+    checkpoint = saved[-1]
+    assert set(checkpoint["scenes"]) == set(ids) - {bad}
+    # every request is in the transcript, with what was wrong
+    assert len(transcript) == len(fake.calls)
+    bad_entries = [e for e in transcript if e["label"].startswith(bad)]
+    assert len(bad_entries) == 5 and bad_entries[-1]["label"] == f"{bad} (fresh)"
+    assert all(e["response"] == "not json" and e["problems"] for e in bad_entries)
+    assert "an earlier attempt at this scene was rejected" in bad_entries[3]["prompt"]
+
+    # resume: no plan request, only the failed scene is written again
+    fake2 = FakeGroq(_by_scene())
+    llm2, _ = _llm(fake2)
+    again = LessonGenerator(llm2).generate(_brief(), resume=checkpoint)
+    assert again.ok, again.problems
+    assert [_scene_id_of(c) for c in fake2.calls] == [bad]
+    # a resumed run that stops at once still keeps every earlier finished scene
+    saved3, save3 = _saver()
+
+    def daily_limit(kw: dict[str, Any], n: int) -> Exception:
+        return StatusError(429, {"retry-after": "7200"})
+
+    with pytest.raises(DailyLimitError):
+        LessonGenerator(_llm(FakeGroq(daily_limit))[0], save=save3).generate(
+            _brief(), resume=checkpoint
+        )
+    assert set(saved3[-1]["scenes"]) == set(ids) - {bad}
+    full = LessonGenerator(_llm(FakeGroq(_by_scene()))[0]).generate(_brief())
+    assert again.lesson == full.lesson
+
+
+def test_a_fresh_attempt_fixes_what_repairs_could_not() -> None:
+    ids = [s["scene_id"] for s in _plan_from_s02e01()["scenes"]]
+    fake = FakeGroq(_by_scene({ids[2]: 3}))
+    llm, _ = _llm(fake)
+    result = LessonGenerator(llm).generate(_brief())
+    assert result.ok, result.problems
+    assert result.repairs == 3
+    fresh = [
+        c for c in fake.calls if "an earlier attempt at this scene" in c["messages"][0]["content"]
+    ]
+    assert len(fresh) == 1
+    assert fresh[0].get("reasoning_effort") == "medium"  # full effort, not the repair's low
+
+
+def test_checkpoint_is_only_resumed_for_the_same_lesson_and_pages() -> None:
+    saved, save = _saver()
+    LessonGenerator(_llm(FakeGroq(_by_scene()))[0], save=save).generate(_brief())
+    checkpoint = saved[-1]
+    brief = _brief()
+    assert checkpoint_mismatch(checkpoint, brief) is None
+    assert "another version" in str(checkpoint_mismatch({**checkpoint, "version": 0}, brief))
+    assert "S01E01" in str(checkpoint_mismatch({**checkpoint, "lesson_id": "S01E01"}, brief))
+    changed = {**checkpoint, "sources": {INTRO_URL: "f" * 64}}
+    assert "pages changed" in str(checkpoint_mismatch(changed, brief))
+    moved = {**checkpoint, "duration_target_s": 999}
+    assert "duration" in str(checkpoint_mismatch(moved, brief))
+    # a mismatched checkpoint is ignored: the plan is requested again
+    fake = FakeGroq(_by_scene())
+    result = LessonGenerator(_llm(fake)[0]).generate(brief, resume=changed)
+    assert result.ok
+    assert fake.calls[0]["response_format"]["json_schema"]["name"] == "lesson_plan"
+
+
+def test_schema_problems_say_what_was_written_and_how_to_fix_it() -> None:
+    from pydantic import ValidationError
+
+    raw = {
+        "narration": {"text": "یہ ایک مثال ہے"},
+        "visual": {
+            "template": "business_example",
+            "heading": {"ur": "مثال", "en": "Example"},
+            "scenario": "Al-Madina sells brake pads to a workshop",
+            "data_points": [{"label": {"ur": "Qty", "en": "Qty"}, "value": "10"}],
+        },
+        "claims": [],
+    }
+    with pytest.raises(ValidationError) as caught:
+        scene_output_model("business_example").model_validate(raw)
+    messages = _validation_messages(caught.value)
+    assert len(messages) == 2
+    assert all("Urdu script" in m and "not English or Roman Urdu" in m for m in messages)
+    assert any("you wrote 'Al-Madina sells brake pads" in m for m in messages)
 
 
 # ---------------------------------------------------------------- catalogue edits

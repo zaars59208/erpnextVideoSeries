@@ -4,7 +4,13 @@
 #   fetch    official pages listed in course.yaml (Markdown, docs.frappe.io)
 #   generate openai/gpt-oss-120b on Groq: one plan request, then one request per scene,
 #            paced to the free plan's 8,000 tokens per minute (about 15-30 minutes).
-#            Every scene is checked (schema, Urdu, verbatim quotes) and repaired up to twice.
+#            Every scene is checked (schema, Urdu, verbatim quotes), repaired up to twice,
+#            then tried once more from scratch. A scene that still fails does not stop the
+#            run: the others are finished and saved in checkpoint.json.
+#   resume   set resume_run to an earlier run's id: its plan, finished scenes and page
+#            snapshots are reused, and only the scenes that failed are written again.
+#   debug    the artifact holds report.json, transcript.jsonl (every request and answer)
+#            and checkpoint.json.
 #   PR       lesson.json + REVIEW.md + status script_draft on branch lesson/<ID>
 #
 # Required: repository secret GROQ_API_KEY, and Settings -> Actions -> General ->
@@ -26,6 +32,10 @@ on:
         type: choice
         options: ["low", "medium", "high"]
         default: "medium"
+      resume_run:
+        description: "Optional: run id of an earlier failed run to continue (keeps its finished scenes)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -39,12 +49,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
+      actions: read          # download an earlier run's checkpoint (resume_run)
       contents: write        # push the lesson branch
       pull-requests: write   # open the review PR
     env:
       LESSON_ID: ${{ inputs.lesson_id }}
       DURATION: ${{ inputs.duration }}
       EFFORT: ${{ inputs.effort }}
+      RESUME_RUN: ${{ inputs.resume_run }}
     steps:
       - uses: actions/checkout@v5
 
@@ -60,14 +72,30 @@ jobs:
         run: |
           [[ "$LESSON_ID" =~ ^S[0-9]{2}E[0-9]{2}$ ]] || { echo "::error::bad lesson id"; exit 1; }
           [[ "$DURATION" =~ ^[0-9]{2,4}$ ]] || { echo "::error::bad duration"; exit 1; }
+          [[ -z "$RESUME_RUN" || "$RESUME_RUN" =~ ^[0-9]{5,20}$ ]]             || { echo "::error::resume_run must be a run id (digits)"; exit 1; }
+
+      - name: Fetch the earlier run's progress
+        if: inputs.resume_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$RESUME_RUN" -n "generation-$LESSON_ID-$RESUME_RUN" -D build/previous
+          # Same page snapshots as that run, so its finished scenes stay grounded in them.
+          mkdir -p build/sources
+          cp build/previous/sources/*.json build/sources/
+          ls -l build/previous/generation build/sources
 
       - name: Draft the lesson with Groq
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           EVF_LLM_MODEL: ${{ vars.EVF_LLM_MODEL || 'openai/gpt-oss-120b' }}
         run: |
+          args=()
+          if [[ -n "$RESUME_RUN" ]]; then
+            args+=(--resume build/previous/generation/checkpoint.json)
+          fi
           evf generate "$LESSON_ID" --duration "$DURATION" --effort "$EFFORT" \
-            --report build/generation/report.json
+            --out-dir build/generation "${args[@]}"
 
       - name: Validate the draft
         # Errors fail here; warnings are listed in the PR for the reviewer.
@@ -119,12 +147,31 @@ jobs:
       - name: Job summary
         if: always()
         run: |
-          {
-            echo "## Generate lesson: $LESSON_ID"
-            echo '```json'
-            cat build/generation/report.json 2>/dev/null || echo "no report"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          lid, run = os.environ["LESSON_ID"], os.environ["GITHUB_RUN_ID"]
+          print(f"## Generate lesson: {lid}")
+          try:
+              r = json.load(open("build/generation/report.json", encoding="utf-8"))
+          except OSError:
+              print("No report was written (see the step log).")
+              raise SystemExit
+          if r["ok"]:
+              print("Drafted. The review pull request is linked in the step log.")
+          else:
+              if r.get("error"):
+                  print(f"**Stopped:** {r['error']}\n")
+              if r["problems"]:
+                  print("**Problems:**")
+                  for p in r["problems"]:
+                      print(f"- {p}")
+              if os.path.exists("build/generation/checkpoint.json"):
+                  print(f"\n**To continue:** run this workflow again with `resume_run` = `{run}`. "
+                        "Finished scenes are kept; only the failed ones are written again.")
+          print("\n<details><summary>report.json</summary>\n\n```json")
+          print(json.dumps(r, ensure_ascii=False, indent=2))
+          print("```\n</details>")
+          PY
 
       - uses: actions/upload-artifact@v4
         if: always()

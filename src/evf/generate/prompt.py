@@ -414,6 +414,18 @@ def scene_repair_prompt(problems: list[str], previous_output: str) -> str:
     )
 
 
+def scene_retry_note(problems: list[str]) -> str:
+    """Added to a fresh attempt at a scene whose repairs failed."""
+    listed = "\n".join(f"- {p}" for p in problems[:8])
+    return (
+        "IMPORTANT: an earlier attempt at this scene was rejected, and repairing it did not help. "
+        "Write the scene again from the start and avoid these mistakes:\n"
+        f"{listed}\n"
+        "Every `ur` field, `scenario` and the narration are Urdu sentences in Urdu script; "
+        "a quote is copied character for character from the SOURCE."
+    )
+
+
 def youtube_description(ur: str, en: str, source_urls: list[str]) -> str:
     """Model-written lines plus the fixed footer (sources, notices), assembled by code."""
     parts = [

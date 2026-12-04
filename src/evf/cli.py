@@ -364,11 +364,21 @@ def generate(
     sources_dir: Annotated[Path, typer.Option(help="Cache of fetched pages.")] = Path(
         "build/sources"
     ),
-    report: Annotated[Path | None, typer.Option(help="Write a generation report JSON.")] = None,
+    out_dir: Annotated[
+        Path,
+        typer.Option(help="Where report.json, transcript.jsonl and checkpoint.json are written."),
+    ] = Path("build/generation"),
+    resume: Annotated[
+        Path | None,
+        typer.Option(help="checkpoint.json of an earlier run: reuse its plan and finished scenes."),
+    ] = None,
     force: Annotated[bool, typer.Option(help="Overwrite an existing lesson.")] = False,
     course_path: Annotated[Path, typer.Option("--course", exists=True)] = DEFAULT_COURSE,
 ) -> None:
-    """Draft a lesson script with Groq from its official sources (status: script_draft)."""
+    """Draft a lesson script with Groq from its official sources (status: script_draft).
+
+    Every request and answer goes to transcript.jsonl, and progress to checkpoint.json
+    after each finished scene, so a failed run can be resumed with --resume."""
     import datetime as dt
 
     s = get_settings()
@@ -402,6 +412,28 @@ def generate(
     def log(msg: str) -> None:
         typer.echo(f"[{dt.datetime.now():%H:%M:%S}] {msg}")
 
+    out_dir.mkdir(parents=True, exist_ok=True)
+    transcript = out_dir / "transcript.jsonl"
+    transcript.write_text("", encoding="utf-8")
+
+    def record(entry: dict[str, object]) -> None:
+        with transcript.open("a", encoding="utf-8", newline="\n") as fh:
+            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+    def save(checkpoint: dict[str, object]) -> None:
+        (out_dir / "checkpoint.json").write_text(
+            json.dumps(checkpoint, ensure_ascii=False, indent=1) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+
+    previous = None
+    if resume is not None:
+        if resume.exists():
+            previous = json.loads(resume.read_text(encoding="utf-8"))
+        else:
+            log(f"resume: {resume} not found; starting from scratch")
+
     # max_retries=0: rate-limit waits are handled (and logged) by GroqJSON.
     client = Groq(api_key=s.groq_api_key.get_secret_value(), max_retries=0, timeout=180)
     llm = GroqJSON(
@@ -410,35 +442,38 @@ def generate(
     today = dt.date.today().isoformat()
     brief = build_brief(course_data, lesson_id, docs, today=today, duration_target_s=duration)
     started = dt.datetime.now()
+    generator = LessonGenerator(llm, log=log, record=record, save=save)
+    result = None
+    error = None
     try:
-        result = LessonGenerator(llm, log=log).generate(brief)
+        result = generator.generate(brief, resume=previous)
     except (GenerationError, LLMError) as exc:
-        typer.secho(f"✗ {exc}", fg="red", err=True)
-        raise typer.Exit(1) from exc
+        error = str(exc)
 
     summary = {
         "lesson_id": lesson_id,
         "provider": "groq",
-        "model": result.model,
+        "model": llm.model,
         "effort": effort,
-        "ok": result.ok,
-        "repairs": result.repairs,
-        "problems": result.problems,
-        "warnings": result.warnings,
-        "usage": asdict(result.usage),
+        "ok": bool(result and result.ok),
+        "error": error,
+        "resumed": previous is not None,
+        "repairs": generator.repairs,
+        "problems": result.problems if result else [],
+        "warnings": result.warnings if result else [],
+        "usage": asdict(llm.usage),
         "minutes": round((dt.datetime.now() - started).total_seconds() / 60, 1),
         "cost_usd": 0.0,  # Groq free plan
         "sources": [{"url": d.url, "updated": d.updated, "sha256": d.sha256} for d in docs],
     }
-    if report:
-        report.parent.mkdir(parents=True, exist_ok=True)
-        report.write_text(
-            json.dumps(summary, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
-            newline="\n",
-        )
+    (out_dir / "report.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
     typer.echo(json.dumps(summary, ensure_ascii=False, indent=2))
-    if not result.ok or result.lesson is None:
+    if error is not None:
+        typer.secho(f"✗ {error}", fg="red", err=True)
+        raise typer.Exit(1)
+    if result is None or not result.ok or result.lesson is None:
         typer.secho("✗ the draft still fails checks; nothing was written", fg="red", err=True)
         raise typer.Exit(1)
 
