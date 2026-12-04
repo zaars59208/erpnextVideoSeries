@@ -27,6 +27,7 @@ from evf.generate.generator import (
     plan_problems,
     scene_output_model,
     scene_problems,
+    tidy_ids,
 )
 from evf.generate.llm import DailyLimitError, GroqJSON, LLMError, OutputError, parse_reset
 from evf.generate.prompt import (
@@ -792,6 +793,75 @@ def test_scene_prompt_asks_for_urdu_script_up_front() -> None:
     prompt = scene_prompt(ctx)
     assert "`scenario`" in prompt and "never in English or Roman Urdu" in prompt
     assert "`label.ur` an Urdu word" in prompt
+
+
+def _four_sources() -> dict[str, SourceDoc]:
+    base = _doc()
+    return {
+        f"src{i}": SourceDoc(**{**base.__dict__, "url": f"https://docs.frappe.io/erpnext/{p}"})
+        for i, p in enumerate(["selling", "buying", "stock", "accounting-introduction"], 1)
+    }
+
+
+def test_source_ids_written_as_section_refs_are_fixed_by_code() -> None:
+    """Run #5 of S02E02 failed: claims cited `src4#2` (the section ref) as a source id."""
+    raw = {
+        "narration": {"text": "اکاؤنٹنگ کے اہم فیچرز دیکھتے ہیں"},
+        "visual": {
+            "template": "bullet_list",
+            "heading": {"ur": "اکاؤنٹنگ", "en": "Accounting"},
+            "bullets": [{"text": {"ur": "جنرل لیجر", "en": "General Ledger"}}],
+        },
+        "claims": [
+            {"text": "a", "kind": "documented", "source_ids": ["src4#2"], "quotes": []},
+            {"text": "b", "kind": "documented", "source_ids": ["[SRC4]", "src4"], "quotes": []},
+            {"text": "c", "kind": "documented", "source_ids": "src 4", "quotes": []},
+            {
+                "text": "d",
+                "kind": "documented",
+                "source_ids": ["https://docs.frappe.io/erpnext/accounting-introduction"],
+                "quotes": [],
+            },
+            {"text": "e", "kind": "documented", "source_ids": ["src9#1"], "quotes": []},
+        ],
+    }
+    data = tidy_ids(raw, _four_sources())
+    assert [c["source_ids"] for c in data["claims"]] == [
+        ["src4"],
+        ["src4"],
+        ["src4"],
+        ["src4"],
+        ["src9#1"],  # unknown: left for the checks to name, never guessed
+    ]
+    scene_output_model("bullet_list").model_validate({**data, "claims": data["claims"][:4]})
+
+
+def test_workflow_and_diagram_ids_are_slugged_consistently() -> None:
+    data = tidy_ids(
+        {
+            "visual": {
+                "steps": [{"id": "Sales Order"}, {"id": "Delivery-Note!"}],
+                "nodes": [{"id": "Sales Order"}, {"id": "Customer"}],
+                "edges": [{"source": "Customer", "target": "Sales Order"}],
+            }
+        },
+        {},
+    )
+    v = data["visual"]
+    assert [s["id"] for s in v["steps"]] == ["sales_order", "delivery-note"]
+    assert [n["id"] for n in v["nodes"]] == ["sales_order", "customer"]
+    assert v["edges"] == [{"source": "customer", "target": "sales_order"}]
+
+
+def test_id_pattern_errors_are_explained_in_words() -> None:
+    from pydantic import ValidationError
+
+    from evf.schemas.lesson import Claim
+
+    with pytest.raises(ValidationError) as caught:
+        Claim.model_validate({"text": "x", "kind": "documented", "source_ids": ["src 4 & 5"]})
+    (message,) = _validation_messages(caught.value)
+    assert "short id" in message and "not a section ref" in message
 
 
 # ---------------------------------------------------------------- catalogue edits

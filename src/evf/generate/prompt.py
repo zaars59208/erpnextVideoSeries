@@ -373,7 +373,8 @@ def scene_prompt(ctx: SceneContext) -> str:
         " and the narration are written in Urdu letters (اردو), never in English or Roman Urdu."
         " Only `en` fields, `value`s and claim texts may be English.",
         "- claims: one entry per statement the scene makes:",
-        "  * documented: stated by a SOURCE section. source_ids = the source id (like src1);",
+        "  * documented: stated by a SOURCE section. source_ids = the source id only (like src1;",
+        "    never a section ref like src1#2);",
         "    quotes = 1-2 extracts copied character for character from that source (at most",
         f"    {MAX_QUOTE_CHARS} characters, no ellipses, no translation, no paraphrase). Quotes are",
         "    checked automatically; a quote that is not found word for word fails the scene.",

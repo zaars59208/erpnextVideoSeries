@@ -239,6 +239,11 @@ _URDU_FIELD_HINT = (
     "English ERPNext terms may stay inside the Urdu sentence"
 )
 
+_ID_HINT = (
+    "must be a short id: lowercase letters, digits, _ or - (like src1 or sales_order); "
+    "for source_ids use the source id alone, not a section ref like src1#2"
+)
+
 
 def _validation_messages(exc: ValidationError, prefix: str = "schema") -> list[str]:
     """Readable problems for a repair: where, what is wrong, and what was written."""
@@ -248,6 +253,8 @@ def _validation_messages(exc: ValidationError, prefix: str = "schema") -> list[s
         msg = err["msg"]
         if "must contain Urdu" in msg:
             msg = _URDU_FIELD_HINT
+        elif "should match pattern" in msg and "a-z0-9" in msg:
+            msg = _ID_HINT
         given = err.get("input")
         if isinstance(given, str) and given:
             msg += f" (you wrote {given[:80]!r})"
@@ -443,6 +450,69 @@ def _parse_json(text: str) -> Any:
     return json.loads(text)
 
 
+# --------------------------------------------------------------------------- id tidying
+# Ids are bookkeeping, not content: fixing their spelling in code is safer than spending a
+# repair (and the free plan's allowance) on it.
+_SOURCE_ID_RE = re.compile(r"\bsrc\s*[-_ ]?\s*(\d+)", re.IGNORECASE)
+_NOT_ID_CHARS = re.compile(r"[^a-z0-9_\-]+")
+
+
+def _source_id(raw: Any, known: Mapping[str, SourceDoc]) -> Any:
+    """`src4#2` (a section ref), `[src4]`, `SRC4` or the page URL -> `src4`, when unambiguous."""
+    if not isinstance(raw, str):
+        return raw
+    text = raw.strip()
+    if text in known:
+        return text
+    low = text.lower()
+    for sid, doc in known.items():
+        if doc.url.rstrip("/").lower() in low:
+            return sid
+    m = _SOURCE_ID_RE.search(low)
+    if m and f"src{int(m[1])}" in known:
+        return f"src{int(m[1])}"
+    return raw  # left as written: the checks name it and list the valid ids
+
+
+def _slug(raw: Any) -> Any:
+    """`Sales Order` -> `sales_order`: a valid id, and the same for a node and its edges."""
+    if not isinstance(raw, str):
+        return raw
+    slug = _NOT_ID_CHARS.sub("_", raw.strip().lower()).strip("_-")[:64]
+    return slug or raw
+
+
+def tidy_ids(data: Any, known: Mapping[str, SourceDoc]) -> Any:
+    """Fix the spelling of ids in a scene the model wrote, before it is validated."""
+    if not isinstance(data, dict):
+        return data
+    for claim in data.get("claims") or []:
+        if not isinstance(claim, dict):
+            continue
+        ids = claim.get("source_ids")
+        if isinstance(ids, str):
+            ids = [ids]
+        if isinstance(ids, list):
+            tidy: list[Any] = []
+            for raw in ids:
+                sid = _source_id(raw, known)
+                if sid not in tidy:
+                    tidy.append(sid)
+            claim["source_ids"] = tidy
+    visual = data.get("visual")
+    if isinstance(visual, dict):
+        for key in ("steps", "nodes"):
+            for item in visual.get(key) or []:
+                if isinstance(item, dict) and "id" in item:
+                    item["id"] = _slug(item["id"])
+        for edge in visual.get("edges") or []:
+            if isinstance(edge, dict):
+                for end in ("source", "target"):
+                    if end in edge:
+                        edge[end] = _slug(edge[end])
+    return data
+
+
 # --------------------------------------------------------------------------- checkpoint
 CHECKPOINT_VERSION = 1
 
@@ -585,7 +655,7 @@ class LessonGenerator:
 
         def check(text: str) -> tuple[Scene | None, list[str]]:
             try:
-                out = model.model_validate(_parse_json(text))
+                out = model.model_validate(tidy_ids(_parse_json(text), source_ids))
                 if isinstance(out, QuizSceneOut):
                     # The visual is replaced by the fixer; keep the question for lesson.quiz.
                     self.questions[planned.scene_id] = out.question
