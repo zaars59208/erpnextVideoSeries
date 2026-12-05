@@ -27,6 +27,7 @@ from evf.generate.generator import (
     plan_problems,
     scene_output_model,
     scene_problems,
+    tidy_ids,
 )
 from evf.generate.llm import DailyLimitError, GroqJSON, LLMError, OutputError, parse_reset
 from evf.generate.prompt import (
@@ -792,6 +793,143 @@ def test_scene_prompt_asks_for_urdu_script_up_front() -> None:
     prompt = scene_prompt(ctx)
     assert "`scenario`" in prompt and "never in English or Roman Urdu" in prompt
     assert "`label.ur` an Urdu word" in prompt
+
+
+def _four_sources() -> dict[str, SourceDoc]:
+    base = _doc()
+    return {
+        f"src{i}": SourceDoc(**{**base.__dict__, "url": f"https://docs.frappe.io/erpnext/{p}"})
+        for i, p in enumerate(["selling", "buying", "stock", "accounting-introduction"], 1)
+    }
+
+
+def test_source_ids_written_as_section_refs_are_fixed_by_code() -> None:
+    """Run #5 of S02E02 failed: claims cited `src4#2` (the section ref) as a source id."""
+    raw = {
+        "narration": {"text": "اکاؤنٹنگ کے اہم فیچرز دیکھتے ہیں"},
+        "visual": {
+            "template": "bullet_list",
+            "heading": {"ur": "اکاؤنٹنگ", "en": "Accounting"},
+            "bullets": [{"text": {"ur": "جنرل لیجر", "en": "General Ledger"}}],
+        },
+        "claims": [
+            {"text": "a", "kind": "documented", "source_ids": ["src4#2"], "quotes": []},
+            {"text": "b", "kind": "documented", "source_ids": ["[SRC4]", "src4"], "quotes": []},
+            {"text": "c", "kind": "documented", "source_ids": "src 4", "quotes": []},
+            {
+                "text": "d",
+                "kind": "documented",
+                "source_ids": ["https://docs.frappe.io/erpnext/accounting-introduction"],
+                "quotes": [],
+            },
+            {"text": "e", "kind": "documented", "source_ids": ["src9#1"], "quotes": []},
+        ],
+    }
+    data = tidy_ids(raw, _four_sources())
+    assert [c["source_ids"] for c in data["claims"]] == [
+        ["src4"],
+        ["src4"],
+        ["src4"],
+        ["src4"],
+        ["src9#1"],  # unknown: left for the checks to name, never guessed
+    ]
+    scene_output_model("bullet_list").model_validate({**data, "claims": data["claims"][:4]})
+
+
+def test_workflow_and_diagram_ids_are_slugged_consistently() -> None:
+    data = tidy_ids(
+        {
+            "visual": {
+                "steps": [{"id": "Sales Order"}, {"id": "Delivery-Note!"}],
+                "nodes": [{"id": "Sales Order"}, {"id": "Customer"}],
+                "edges": [{"source": "Customer", "target": "Sales Order"}],
+            }
+        },
+        {},
+    )
+    v = data["visual"]
+    assert [s["id"] for s in v["steps"]] == ["sales_order", "delivery-note"]
+    assert [n["id"] for n in v["nodes"]] == ["sales_order", "customer"]
+    assert v["edges"] == [{"source": "customer", "target": "sales_order"}]
+
+
+def test_id_pattern_errors_are_explained_in_words() -> None:
+    from pydantic import ValidationError
+
+    from evf.schemas.lesson import Claim
+
+    with pytest.raises(ValidationError) as caught:
+        Claim.model_validate({"text": "x", "kind": "documented", "source_ids": ["src 4 & 5"]})
+    (message,) = _validation_messages(caught.value)
+    assert "short id" in message and "not a section ref" in message
+
+
+def test_ids_icons_edges_and_quotes_that_break_the_schema_are_tidied() -> None:
+    data = tidy_ids(
+        {
+            "visual": {
+                "steps": [{"id": "order", "icon": "Invoice"}, {"id": "Order", "icon": "rocket"}],
+                "nodes": [{"id": "a"}, {"id": "b"}],
+                "edges": [{"source": "a", "target": "b"}, {"source": "a", "target": "zzz"}],
+            },
+            "claims": [
+                {"text": "x", "kind": "documented", "quotes": ["ok quote", "x" * 2000, "a"]},
+            ],
+        },
+        _four_sources(),
+    )
+    v = data["visual"]
+    assert v["steps"] == [{"id": "order", "icon": "invoice"}, {"id": "order_2"}]
+    assert v["edges"] == [{"source": "a", "target": "b"}]
+    claim = data["claims"][0]
+    assert claim["source_ids"] == ["src1", "src2", "src3", "src4"]
+    assert claim["quotes"] == ["ok quote"]
+
+
+def _documented_scene_id() -> str:
+    plan = _plan_from_s02e01()
+    for planned, out in zip(plan["scenes"], _scene_outputs(), strict=True):
+        if any(c["kind"] == "documented" for c in out["claims"]):
+            return str(planned["scene_id"])
+    raise AssertionError("S02E01 has documented claims")
+
+
+def test_a_quote_that_never_matches_is_kept_for_the_reviewer_not_failed() -> None:
+    """Last resort: after every attempt the scene is kept, the claim is no longer passed
+    off as documented, and the reviewer is told exactly what to check."""
+    plan = _plan_from_s02e01()
+    outputs = dict(zip([s["scene_id"] for s in plan["scenes"]], _scene_outputs(), strict=True))
+    bad = _documented_scene_id()
+    broken = copy.deepcopy(outputs[bad])
+    claim = next(c for c in broken["claims"] if c["kind"] == "documented")
+    claim["quotes"] = ["ERPNext is free forever"]
+    seen = {"bad": 0}
+
+    def respond(kw: dict[str, Any], n: int) -> str:
+        if kw["response_format"]["json_schema"]["name"] == "lesson_plan":
+            return json.dumps(plan, ensure_ascii=False)
+        sid = _scene_id_of(kw)
+        if sid != bad:
+            return json.dumps(outputs[sid], ensure_ascii=False)
+        seen["bad"] += 1
+        # the first answer has the right shape; later ones are not even JSON
+        return json.dumps(broken, ensure_ascii=False) if seen["bad"] == 1 else "not json"
+
+    result = LessonGenerator(_llm(FakeGroq(respond))[0]).generate(_brief())
+    assert result.ok, result.problems
+    assert seen["bad"] == 5  # 2 repairs, then a fresh attempt with 1 repair
+    assert result.lesson is not None
+    scene = next(s for s in result.lesson.scenes if s.scene_id == bad)
+    kept = next(c for c in scene.claims if c.text == claim["text"])
+    assert kept.kind.value == "explanation" and kept.quotes == [] and kept.source_ids == []
+    flagged = [w for w in result.warnings if w.startswith(f"scene {bad}: CHECK: UNVERIFIED")]
+    assert len(flagged) == 1 and claim["text"] in flagged[0]
+
+
+def test_a_scene_that_never_has_the_right_shape_still_fails() -> None:
+    ids = [s["scene_id"] for s in _plan_from_s02e01()["scenes"]]
+    result = LessonGenerator(_llm(FakeGroq(_by_scene({ids[3]: -1})))[0]).generate(_brief())
+    assert not result.ok and result.lesson is None
 
 
 # ---------------------------------------------------------------- catalogue edits

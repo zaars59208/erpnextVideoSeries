@@ -53,6 +53,7 @@ from evf.schemas.lesson import (
     ClaimKind,
     Difficulty,
     GlossaryTerm,
+    IconName,
     Lesson,
     Narration,
     OutroVisual,
@@ -239,6 +240,11 @@ _URDU_FIELD_HINT = (
     "English ERPNext terms may stay inside the Urdu sentence"
 )
 
+_ID_HINT = (
+    "must be a short id: lowercase letters, digits, _ or - (like src1 or sales_order); "
+    "for source_ids use the source id alone, not a section ref like src1#2"
+)
+
 
 def _validation_messages(exc: ValidationError, prefix: str = "schema") -> list[str]:
     """Readable problems for a repair: where, what is wrong, and what was written."""
@@ -248,6 +254,8 @@ def _validation_messages(exc: ValidationError, prefix: str = "schema") -> list[s
         msg = err["msg"]
         if "must contain Urdu" in msg:
             msg = _URDU_FIELD_HINT
+        elif "should match pattern" in msg and "a-z0-9" in msg:
+            msg = _ID_HINT
         given = err.get("input")
         if isinstance(given, str) and given:
             msg += f" (you wrote {given[:80]!r})"
@@ -416,6 +424,54 @@ def scene_problems(
     return problems
 
 
+def salvage_scene(
+    scene: Scene, source_ids: Mapping[str, SourceDoc], problems: list[str]
+) -> tuple[Scene, list[str]]:
+    """Keep a scene that is valid lesson JSON but still fails a check after every attempt.
+
+    Nothing unverified is passed off as documented: a 'documented' claim keeps only the
+    quotes found on its page; with none left it becomes an 'explanation' and is listed for
+    the reviewer. Every other problem (Urdu share, narration or bullet length) is only a
+    warning in the lesson checks, so it is listed for the reviewer as it is.
+    Returns the scene and the notes for the reviewer.
+    """
+    notes: list[str] = []
+    claims: list[Claim] = []
+    for claim in scene.claims:
+        known = [i for i in claim.source_ids if i in source_ids]
+        kind, quotes = claim.kind, list(claim.quotes)
+        if kind is ClaimKind.DOCUMENTED:
+            cited = [source_ids[i] for i in known]
+            good = [q for q in quotes if any(quote_in_source(q, doc) for doc in cited)]
+            if known and good:
+                if len(good) < len(quotes):
+                    notes.append(
+                        f"dropped quote(s) not found on the page: "
+                        f"{[q for q in quotes if q not in good]} (claim {claim.text!r})"
+                    )
+                quotes = good
+            else:
+                kind, known, quotes = ClaimKind.EXPLANATION, [], []
+                notes.append(
+                    f"UNVERIFIED claim: no quote could be matched to the official page, so it "
+                    f"was relabelled 'explanation'. Check it against the page or remove it "
+                    f"from the narration: {claim.text!r}"
+                )
+        elif known != claim.source_ids:
+            notes.append(f"dropped unknown source id(s) from claim {claim.text!r}")
+        claims.append(
+            Claim.model_validate(
+                {"text": claim.text, "kind": kind, "source_ids": known, "quotes": quotes}
+            )
+        )
+    notes += [
+        p
+        for p in problems
+        if not p.startswith(("quote not found", "documented claim has no", "claim cites unknown"))
+    ]
+    return scene.model_copy(update={"claims": claims}), notes
+
+
 # --------------------------------------------------------------------------- examples
 @cache
 def _reference_scenes() -> dict[str, dict[str, Any]]:
@@ -441,6 +497,131 @@ def _parse_json(text: str) -> Any:
     if text.startswith("```"):
         text = text.split("\n", 1)[1].rsplit("```", 1)[0]
     return json.loads(text)
+
+
+# --------------------------------------------------------------------------- id tidying
+# Ids are bookkeeping, not content: fixing their spelling in code is safer than spending a
+# repair (and the free plan's allowance) on it.
+_SOURCE_ID_RE = re.compile(r"\bsrc\s*[-_ ]?\s*(\d+)", re.IGNORECASE)
+_NOT_ID_CHARS = re.compile(r"[^a-z0-9_\-]+")
+
+
+def _source_id(raw: Any, known: Mapping[str, SourceDoc]) -> Any:
+    """`src4#2` (a section ref), `[src4]`, `SRC4` or the page URL -> `src4`, when unambiguous."""
+    if not isinstance(raw, str):
+        return raw
+    text = raw.strip()
+    if text in known:
+        return text
+    low = text.lower()
+    for sid, doc in known.items():
+        if doc.url.rstrip("/").lower() in low:
+            return sid
+    m = _SOURCE_ID_RE.search(low)
+    if m and f"src{int(m[1])}" in known:
+        return f"src{int(m[1])}"
+    return raw  # left as written: the checks name it and list the valid ids
+
+
+def _slug(raw: Any) -> Any:
+    """`Sales Order` -> `sales_order`: a valid id, and the same for a node and its edges."""
+    if not isinstance(raw, str):
+        return raw
+    slug = _NOT_ID_CHARS.sub("_", raw.strip().lower()).strip("_-")[:64]
+    return slug or raw
+
+
+def tidy_ids(data: Any, known: Mapping[str, SourceDoc]) -> Any:
+    """Fix the spelling of ids in a scene the model wrote, before it is validated."""
+    if not isinstance(data, dict):
+        return data
+    for claim in data.get("claims") or []:
+        if not isinstance(claim, dict):
+            continue
+        ids = claim.get("source_ids")
+        if isinstance(ids, str):
+            ids = [ids]
+        if isinstance(ids, list):
+            tidy: list[Any] = []
+            for raw in ids:
+                sid = _source_id(raw, known)
+                if sid not in tidy:
+                    tidy.append(sid)
+            claim["source_ids"] = tidy
+        if claim.get("kind") == ClaimKind.DOCUMENTED.value and not claim.get("source_ids"):
+            # Cite every page; the quote check then finds (or fails to find) the passage.
+            claim["source_ids"] = list(known)
+        quotes = claim.get("quotes")
+        if isinstance(quotes, list):
+            # A quote too long or too short for the schema would fail the whole scene;
+            # without it the claim fails the quote check instead, which can be repaired.
+            claim["quotes"] = [
+                q
+                for q in quotes
+                if not isinstance(q, str) or 3 <= len(q.strip()) <= MAX_QUOTE_CHARS
+            ]
+    visual = data.get("visual")
+    if isinstance(visual, dict):
+        _drop_unknown_icons(visual)
+    if isinstance(visual, dict):
+        for key in ("steps", "nodes"):
+            for item in visual.get(key) or []:
+                if isinstance(item, dict) and "id" in item:
+                    item["id"] = _slug(item["id"])
+        for key in ("steps", "nodes"):
+            _dedupe_ids(visual.get(key))
+        for edge in visual.get("edges") or []:
+            if isinstance(edge, dict):
+                for end in ("source", "target"):
+                    if end in edge:
+                        edge[end] = _slug(edge[end])
+        nodes = visual.get("nodes")
+        edges = visual.get("edges")
+        if isinstance(nodes, list) and isinstance(edges, list):
+            # An arrow to a box that does not exist cannot be drawn: leave it out.
+            node_ids = {n.get("id") for n in nodes if isinstance(n, dict)}
+            visual["edges"] = [
+                e
+                for e in edges
+                if not isinstance(e, dict)
+                or (e.get("source") in node_ids and e.get("target") in node_ids)
+            ][:20]
+    return data
+
+
+_ICONS = {i.value for i in IconName}
+
+
+def _drop_unknown_icons(node: Any) -> None:
+    """Icons are optional decoration: one the video engine does not ship is removed."""
+    if isinstance(node, dict):
+        icon = node.get("icon")
+        if isinstance(icon, str):
+            fixed = _slug(icon)
+            if fixed in _ICONS:
+                node["icon"] = fixed
+            else:
+                node.pop("icon")
+        for value in node.values():
+            _drop_unknown_icons(value)
+    elif isinstance(node, list):
+        for value in node:
+            _drop_unknown_icons(value)
+
+
+def _dedupe_ids(items: Any) -> None:
+    """Repeated step or node ids get a numeric suffix (`order`, `order_2`)."""
+    if not isinstance(items, list):
+        return
+    seen: set[Any] = set()
+    for item in items:
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str):
+            continue
+        base, n = item["id"], 2
+        while item["id"] in seen:
+            item["id"] = f"{base[:60]}_{n}"
+            n += 1
+        seen.add(item["id"])
 
 
 # --------------------------------------------------------------------------- checkpoint
@@ -504,6 +685,9 @@ class LessonGenerator:
     ) -> tuple[T | None, list[str]]:
         problems: list[str] = []
         value: T | None = None
+        # The last answer that parsed: a later attempt that is not even JSON must not
+        # throw it away, because a usable answer can still be salvaged by the caller.
+        best: tuple[T, list[str]] | None = None
         current = prompt
         for attempt in range(max_repairs + 1):
             if attempt:
@@ -513,6 +697,8 @@ class LessonGenerator:
             # less reasoning: the problems to fix are spelled out.
             budget = min(max_output, self.llm.tpm_limit - estimate_tokens(current) - 200)
             if budget < MIN_REPAIR_OUTPUT:
+                if best is not None:
+                    return best
                 return value, problems or ["the request is too large for the free plan"]
             try:
                 text = self.llm.complete(
@@ -538,12 +724,16 @@ class LessonGenerator:
             )
             if value is not None and not problems:
                 return value, []
+            if value is not None:
+                best = (value, problems)
             current = prompt + "\n\n" + repair(problems, text)
             room = self.llm.tpm_limit - estimate_tokens(current) - 200
             if room < min(max_output, FRESH_OUTPUT_ROOM):
                 # Echoing the previous output would leave too little room to answer.
                 current = prompt + "\n\n" + repair(problems, "")
             effort = "low"
+        if value is None and best is not None:
+            return best
         return value, problems
 
     # ---- plan
@@ -582,13 +772,15 @@ class LessonGenerator:
         source_ids: Mapping[str, SourceDoc],
     ) -> tuple[Scene | None, list[str]]:
         model = scene_output_model(planned.template)
+        asked: dict[int, QuizQuestion] = {}  # id(scene) -> the question it was parsed with
 
         def check(text: str) -> tuple[Scene | None, list[str]]:
+            question: QuizQuestion | None = None
             try:
-                out = model.model_validate(_parse_json(text))
+                out = model.model_validate(tidy_ids(_parse_json(text), source_ids))
                 if isinstance(out, QuizSceneOut):
                     # The visual is replaced by the fixer; keep the question for lesson.quiz.
-                    self.questions[planned.scene_id] = out.question
+                    question = out.question
                     visual: Any = QuizVisual(question_index=0)
                 else:
                     visual = out.visual  # type: ignore[attr-defined]
@@ -606,11 +798,18 @@ class LessonGenerator:
                 return None, [f"the output is not valid JSON: {exc}"]
             except ValidationError as exc:
                 return None, _validation_messages(exc)
+            if question is not None:
+                asked[id(scene)] = question
             notes: list[str] = []
             problems = scene_problems(scene, source_ids, notes=notes)
             if not problems:
                 self.notes += [f"scene {planned.scene_id}: {n}" for n in notes]
             return scene, problems
+
+        def keep(scene: Scene) -> Scene:
+            if id(scene) in asked:
+                self.questions[planned.scene_id] = asked[id(scene)]
+            return scene
 
         schema = model.model_json_schema()
         scene, problems = self._with_repairs(
@@ -623,11 +822,11 @@ class LessonGenerator:
             repair=scene_repair_prompt,
         )
         if scene is not None and not problems:
-            return scene, []
+            return keep(scene), []
         # Repairs tend to repeat a mistake. Start over at full effort, warned about it.
         self.log(f"{planned.scene_id}: repairs did not fix it; one fresh attempt")
         self.repairs += 1
-        return self._with_repairs(
+        fresh, fresh_problems = self._with_repairs(
             f"{planned.scene_id} (fresh)",
             scene_prompt(ctx) + "\n\n" + scene_retry_note(problems),
             schema=schema,
@@ -637,6 +836,18 @@ class LessonGenerator:
             repair=scene_repair_prompt,
             max_repairs=1,
         )
+        if fresh is not None and not fresh_problems:
+            return keep(fresh), []
+        # Last resort: a scene that has the right shape is kept, and what is still wrong
+        # goes to the human reviewer, rather than failing the whole lesson over it.
+        usable, left = (fresh, fresh_problems) if fresh is not None else (scene, problems)
+        if usable is None:
+            return None, fresh_problems or problems
+        salvaged, notes = salvage_scene(usable, source_ids, left)
+        self.log(f"{planned.scene_id}: kept for the reviewer to check: {'; '.join(notes)[:600]}")
+        self.notes += [f"scene {planned.scene_id}: CHECK: {n}" for n in notes]
+        keep(usable)  # its quiz question, if any
+        return salvaged, []
 
     # ---- whole lesson
     def generate(

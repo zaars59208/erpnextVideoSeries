@@ -5,8 +5,11 @@
 #   generate openai/gpt-oss-120b on Groq: one plan request, then one request per scene,
 #            paced to the free plan's 8,000 tokens per minute (about 15-30 minutes).
 #            Every scene is checked (schema, Urdu, verbatim quotes), repaired up to twice,
-#            then tried once more from scratch. A scene that still fails does not stop the
-#            run: the others are finished and saved in checkpoint.json.
+#            then tried once more from scratch. If it still fails a content check but is
+#            valid lesson JSON, it is kept: a quote that never matched turns its claim into
+#            an 'explanation', and the PR lists it under "Warnings for the reviewer" (CHECK).
+#            Only a scene that is never valid JSON fails; the run still finishes the others
+#            and saves them in checkpoint.json.
 #   resume   set resume_run to an earlier run's id: its plan, finished scenes and page
 #            snapshots are reused, and only the scenes that failed are written again.
 #   debug    the artifact holds report.json, transcript.jsonl (every request and answer)
