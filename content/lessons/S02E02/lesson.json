@@ -1,0 +1,1076 @@
+{
+  "schema_version": "1.0",
+  "lesson_id": "S02E02",
+  "title": {
+    "ur": "ERPNext کی اہم خصوصیات",
+    "en": "Key Features of ERPNext"
+  },
+  "language": "ur",
+  "difficulty": "beginner",
+  "duration_target_s": 360,
+  "summary": "ERPNext کا سیلنگ ماڈیول تمام سیلز عمل، کسٹمر ریکارڈ اور رپورٹنگ کو ایک ہی جگہ پر منظم کرتا ہے، جس سے Al‑Madina Auto Parts جیسے کاروبار کو تیز اور درست فروخت کی سہولت ملتی ہے۔",
+  "business_context": "Al-Madina Auto Parts",
+  "learning_objectives": [
+    {
+      "ur": "ERPNext کے سیلنگ ماڈیول کی بنیادی خصوصیات سمجھیں",
+      "en": "Understand the core features of ERPNext's Selling module"
+    },
+    {
+      "ur": "Al‑Madina Auto Parts کے کاروبار میں سیلنگ ورک فلو کیسے کام کرتا ہے دکھائیں",
+      "en": "Demonstrate how the selling workflow works for Al‑Madina Auto Parts"
+    },
+    {
+      "ur": "سیلنگ ماڈیول کے ذریعے کسٹمر، انوائس اور رپورٹس کی منیجمنٹ سیکھیں",
+      "en": "Learn to manage customers, invoices and reports through the Selling module"
+    }
+  ],
+  "prerequisites": [],
+  "sources": [
+    {
+      "id": "src1",
+      "url": "https://docs.frappe.io/erpnext/selling",
+      "title": "ERPNext Documentation: Introduction to Selling Module | ERPNext Documentation",
+      "retrieved_on": "2026-12-05",
+      "updated": "2026-08-02",
+      "sha256": "609ade460f90594a89f002368472fce4f4550e96e1cb2ad525feedc74e79d4f8"
+    },
+    {
+      "id": "src2",
+      "url": "https://docs.frappe.io/erpnext/buying",
+      "title": "ERPNext Documentation: Introduction to Buying Module | ERPNext Documentation",
+      "retrieved_on": "2026-12-05",
+      "updated": "2026-10-22",
+      "sha256": "6f259ef4ef3ca77d1de443731ddc11fb78b4cb99d021a672e6525f9b56e4df6f"
+    },
+    {
+      "id": "src3",
+      "url": "https://docs.frappe.io/erpnext/stock",
+      "title": "ERPNext Documentation: Introduction to Stock Module",
+      "retrieved_on": "2026-12-05",
+      "updated": "2026-03-06",
+      "sha256": "41b8455e1a5d2278c6f467e78c52da47d5fc1baca7b5435cf810445c584faee1"
+    },
+    {
+      "id": "src4",
+      "url": "https://docs.frappe.io/erpnext/accounting-introduction",
+      "title": "ERPNext Documentation: Accounting Introduction | ERPNext Documentation",
+      "retrieved_on": "2026-12-05",
+      "updated": "2026-08-14",
+      "sha256": "03bf6c501faeb1b8f701ac929d9bd5a3da159444400da21a1c6159e2828787ba"
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Quotation",
+      "explanation_ur": "قیمت پیش کش، جو گاہک کو بھیجی جاتی ہے"
+    },
+    {
+      "term": "Sales Order",
+      "explanation_ur": "گاہک کے آرڈر کی منظوری شدہ دستاویز"
+    },
+    {
+      "term": "Invoice",
+      "explanation_ur": "قابل ادائیگی بل، جو فروخت کے بعد تیار ہوتا ہے"
+    },
+    {
+      "term": "Pricing Rule",
+      "explanation_ur": "قیمت اور ڈسکاونٹ کے لئے نظام"
+    }
+  ],
+  "scenes": [
+    {
+      "scene_id": "intro",
+      "chapter_title": {
+        "ur": "تعارف",
+        "en": "Introduction"
+      },
+      "narration": {
+        "text": "آج ہم ERPNext کی اہم خصوصیات دیکھیں گے، جو کاروبار کے سیلنگ ماڈیول کو آسان بناتی ہیں، اور یہ مثال کے طور پر المدینہ آٹو پارٹس کے لیے کیسے فائدہ مند ہیں۔ آپ اس ویڈیو میں ہر قدم کو سمجھیں گے۔",
+        "pronunciations": [
+          {
+            "term": "ERPNext",
+            "say_as": "ای آر پی نیکسٹ"
+          }
+        ],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "intro",
+        "headline": {
+          "ur": "ERPNext کی اہم خصوصیات",
+          "en": "Key Features"
+        },
+        "subheadline": {
+          "ur": "سیلنگ ماڈیول کے بنیادی فنکشنز",
+          "en": "Core selling functions"
+        }
+      },
+      "claims": [
+        {
+          "text": "Scene introduces the lesson and its place in the series.",
+          "kind": "explanation",
+          "source_ids": [],
+          "quotes": []
+        }
+      ],
+      "min_duration_s": 12.0,
+      "transition_in": "fade"
+    },
+    {
+      "scene_id": "chapter_selling_overview",
+      "chapter_title": {
+        "ur": "سیلنگ ماڈیول کا جائزہ",
+        "en": "Selling Module Overview"
+      },
+      "narration": {
+        "text": "اب ہم سیلنگ ماڈیول کے کلیدی اجزاء دیکھتے ہیں۔",
+        "pronunciations": [],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "chapter",
+        "chapter_number": 1,
+        "title": {
+          "ur": "سیلنگ ماڈیول کا جائزہ",
+          "en": "Selling Module Overview"
+        }
+      },
+      "claims": [
+        {
+          "text": "Selling module links customers, quotations, sales orders, invoices, pricing rules and reports in one place.",
+          "kind": "explanation",
+          "source_ids": [],
+          "quotes": []
+        }
+      ],
+      "min_duration_s": 5.0,
+      "transition_in": "fade"
+    },
+    {
+      "scene_id": "selling_central_hub",
+      "narration": {
+        "text": "سیلنگ ماڈیول آپ کے گاہکوں، کوٹیشن، سیلز آرڈر اور انوائس کے ساتھ قیمتوں اور رپورٹس کو ایک مربوط ورک فلو میں جوڑتا ہے۔ اس سے آپ کی سیلز ٹیم ایک درخواست سے لے کر تصدیق شدہ آمدنی تک بغیر ڈیٹا دوبارہ درج کیے آگے بڑھ سکتی ہے، اور مالیات بھی ایک ہی معلومات پر کام کرتی ہے۔",
+        "pronunciations": [],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "title",
+        "title": {
+          "ur": "سیلنگ ماڈیول کا مرکزی ہب",
+          "en": "Selling module central hub"
+        }
+      },
+      "claims": [
+        {
+          "text": "The Selling module brings your customer records, quotations, orders, invoices, pricing, and sales reports into one connected workflow.",
+          "kind": "documented",
+          "source_ids": [
+            "src1"
+          ],
+          "quotes": [
+            "The Selling module in ERPNext brings your customer records, quotations, orders, invoices, pricing, and sales reports into one connected workflow."
+          ]
+        }
+      ],
+      "min_duration_s": 12.0,
+      "transition_in": "fade"
+    },
+    {
+      "scene_id": "what_it_tracks",
+      "narration": {
+        "text": "سیلنگ ماڈیول آپ کے گاہکوں کے ریکارڈ، کوٹیشن، سیلز آرڈر، انوائس، پرائسنگ اور سیلز رپورٹس کو ایک ساتھ ٹریک کرتا ہے، جس سے ہر قدم پر معلومات یکساں رہتی ہے اور دوبارہ اندراج کی ضرورت نہیں پڑتی۔ یہ سب ایک ہی سسٹم میں منظم ہے اور ٹیم کو فوری فیصلے میں مدد دیتا ہے۔",
+        "pronunciations": [],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "bullet_list",
+        "heading": {
+          "ur": "سیلنگ ماڈیول کیا ٹریک کرتا ہے؟",
+          "en": "What it tracks"
+        },
+        "bullets": [
+          {
+            "text": {
+              "ur": "گاہکوں کے ریکارڈ",
+              "en": "Customer Records"
+            },
+            "icon": "customer"
+          },
+          {
+            "text": {
+              "ur": "کوٹیشن",
+              "en": "Quotation"
+            },
+            "icon": "item"
+          },
+          {
+            "text": {
+              "ur": "سیلز آرڈر",
+              "en": "Sales Order"
+            },
+            "icon": "order"
+          },
+          {
+            "text": {
+              "ur": "انوائس",
+              "en": "Invoice"
+            },
+            "icon": "invoice"
+          },
+          {
+            "text": {
+              "ur": "پرائسنگ",
+              "en": "Pricing"
+            },
+            "icon": "settings"
+          },
+          {
+            "text": {
+              "ur": "سیلز رپورٹس",
+              "en": "Sales Reports"
+            },
+            "icon": "report"
+          }
+        ]
+      },
+      "claims": [
+        {
+          "text": "The Selling module in ERPNext brings your customer records, quotations, orders, invoices, pricing, and sales reports into one connected workflow.",
+          "kind": "documented",
+          "source_ids": [
+            "src1"
+          ],
+          "quotes": [
+            "The Selling module in ERPNext brings your customer records, quotations, orders, invoices, pricing, and sales reports into one connected workflow."
+          ]
+        },
+        {
+          "text": "Tracking all these items in one place eliminates duplicate data entry and gives the sales team consistent information.",
+          "kind": "explanation",
+          "source_ids": [],
+          "quotes": []
+        }
+      ],
+      "min_duration_s": 12.0,
+      "transition_in": "fade"
+    },
+    {
+      "scene_id": "selling_vs_manual",
+      "narration": {
+        "text": "جیسے کہ ال‑مدینہ آٹو پارٹس میں روزانہ 120 انوائسز لکھتے ہیں، کاغذی طریقے سے ہر انوائس کے لیے گاہک، کوٹیشن، آرڈر اور انوائس دوبارہ ٹائپ کرنا پڑتا ہے، جس سے وقت ضائع اور غلطیاں بڑھتی ہیں۔ ERPNext کے سیلز ورک فلو میں یہ سب ایک ہی سسٹم میں جُڑ جاتا ہے؛ گاہک کا ریکارڈ، کوٹیشن، سیلز آرڈر اور انوائس خودکار طور پر منسلک ہوتے ہیں، ڈیٹا دوبارہ درج نہیں ہوتا اور آڈٹ ٹریل واضح رہتا ہے۔",
+        "pronunciations": [],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "comparison",
+        "heading": {
+          "ur": "کاغذی سیلز بمقابلہ ERPNext",
+          "en": "Paper Sales vs ERPNext"
+        },
+        "left": {
+          "title": {
+            "ur": "ERPNext سیلز",
+            "en": "ERPNext Selling"
+          },
+          "points": [
+            {
+              "ur": "ایک ہی ورک فلو",
+              "en": "Single workflow"
+            },
+            {
+              "ur": "خودکار ڈیٹا فلو",
+              "en": "Automated data flow"
+            },
+            {
+              "ur": "آڈٹ ٹریل واضح",
+              "en": "Clear audit trail"
+            }
+          ],
+          "tone": "positive"
+        },
+        "right": {
+          "title": {
+            "ur": "کاغذی عمل (پراسیس)",
+            "en": "Manual Process"
+          },
+          "points": [
+            {
+              "ur": "دستی انٹری اور دوبارہ ڈیٹا",
+              "en": "Manual entry & duplicate data"
+            },
+            {
+              "ur": "غلطیاں اور تاخیر",
+              "en": "Errors & delays"
+            },
+            {
+              "ur": "دستاویز ٹریک مشکل",
+              "en": "Hard to track docs"
+            }
+          ],
+          "tone": "negative"
+        }
+      },
+      "claims": [
+        {
+          "text": "The Selling module in ERPNext brings your customer records, quotations, orders, invoices, pricing, and sales reports into one connected workflow.",
+          "kind": "documented",
+          "source_ids": [
+            "src1"
+          ],
+          "quotes": [
+            "The Selling module in ERPNext brings your customer records, quotations, orders, invoices, pricing, and sales reports into one connected workflow."
+          ]
+        },
+        {
+          "text": "Because each transaction can flow into the next, teams spend less time entering the same data repeatedly and gain a clearer audit trail.",
+          "kind": "documented",
+          "source_ids": [
+            "src1"
+          ],
+          "quotes": [
+            "Because each transaction can flow into the next, teams spend less time entering the same data repeatedly and gain a clearer audit trail."
+          ]
+        },
+        {
+          "text": "Manual paper‑based sales require separate entry for each document, leading to duplicated work and higher error risk.",
+          "kind": "explanation",
+          "source_ids": [],
+          "quotes": []
+        },
+        {
+          "text": "ERPNext’s selling workflow eliminates duplicate entry by linking quotation, sales order, and invoice automatically.",
+          "kind": "explanation",
+          "source_ids": [],
+          "quotes": []
+        }
+      ],
+      "min_duration_s": 12.0,
+      "transition_in": "fade"
+    },
+    {
+      "scene_id": "chapter_why_use",
+      "chapter_title": {
+        "ur": "ERPNext سیلنگ کیوں؟",
+        "en": "Why Use ERPNext Selling?"
+      },
+      "narration": {
+        "text": "ERPNext سیلز ماڈیول کے چار اہم فائدے دیکھتے ہیں۔",
+        "pronunciations": [],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "chapter",
+        "chapter_number": 2,
+        "title": {
+          "ur": "ERPNext سیلنگ کیوں؟",
+          "en": "Why Use ERPNext Selling?"
+        }
+      },
+      "claims": [],
+      "min_duration_s": 4.0,
+      "transition_in": "fade"
+    },
+    {
+      "scene_id": "four_reasons",
+      "narration": {
+        "text": "ERPNext کا Selling ماڈیول چار بنیادی وجوہات کی وجہ سے آپ کے کاروبار کے لیے ضروری ہے۔ پہلا، یہ تمام گاہکوں، کوٹیشن، سیلز آرڈر اور انوائس کو ایک ہی سسٹم میں جوڑتا ہے – یعنی انٹیگریشن۔ دوسرا، آپ کو ہر ٹرانزیکشن کا حقیقی‑وقت ڈیٹا ملتا ہے۔ تیسرا، خودکار ڈیٹا انٹری سے وقت بچتا ہے اور غلطیاں کم ہوتی ہیں۔ آخر میں، سیلز رپورٹس ایک ہی جگہ سے حاصل ہوتی ہیں۔",
+        "pronunciations": [],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "bullet_list",
+        "heading": {
+          "ur": "ERPNext Selling ماڈیول کے چار کلیدی وجوہات",
+          "en": "Four key reasons"
+        },
+        "bullets": [
+          {
+            "text": {
+              "ur": "انٹیگریشن",
+              "en": "Integration"
+            },
+            "icon": "cloud"
+          },
+          {
+            "text": {
+              "ur": "حقیقی‑وقت ڈیٹا",
+              "en": "Real‑time data"
+            },
+            "icon": "database"
+          },
+          {
+            "text": {
+              "ur": "آٹومیشن",
+              "en": "Automation"
+            },
+            "icon": "automation"
+          },
+          {
+            "text": {
+              "ur": "رپورٹنگ",
+              "en": "Reporting"
+            },
+            "icon": "report"
+          }
+        ]
+      },
+      "claims": [
+        {
+          "text": "The Selling module in ERPNext brings your customer records, quotations, orders, invoices, pricing, and sales reports into one connected workflow.",
+          "kind": "documented",
+          "source_ids": [
+            "src1"
+          ],
+          "quotes": [
+            "The Selling module in ERPNext brings your customer records, quotations, orders, invoices, pricing, and sales reports into one connected workflow."
+          ]
+        },
+        {
+          "text": "teams spend less time entering the same data repeatedly and gain a clearer audit trail.",
+          "kind": "documented",
+          "source_ids": [
+            "src1"
+          ],
+          "quotes": [
+            "teams spend less time entering the same data repeatedly and gain a clearer audit trail."
+          ]
+        },
+        {
+          "text": "Real‑time data means the latest stock, orders and invoices are visible instantly across the system.",
+          "kind": "explanation",
+          "source_ids": [],
+          "quotes": []
+        }
+      ],
+      "min_duration_s": 12.0,
+      "transition_in": "fade"
+    },
+    {
+      "scene_id": "no_lock_in",
+      "narration": {
+        "text": "ERPNext ایک اوپن‑سورس سافٹ ویئر ہے، اس کا کوڈ ہر کوئی دیکھ اور بدل سکتا ہے۔ اس لیے آپ کسی ایک وینڈرز کے تحت قید نہیں رہتے اور سسٹم کو اپنی ضروریات کے مطابق کسٹمائز کر سکتے ہیں۔ اوپن‑سورس لائسنس آپ کو فری اپ ڈیٹس اور کمیونٹی سپورٹ بھی دیتا ہے۔ یہ آزادی آپ کے کاروبار کو محفوظ بناتی ہے۔",
+        "pronunciations": [],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "title",
+        "title": {
+          "ur": "ERPNext اوپن سورس، لاک‑ان سے محفوظ",
+          "en": "ERPNext is open source, no lock‑in"
+        },
+        "subtitle": {
+          "ur": "کسی وینڈرز پر پابندی نہیں",
+          "en": "No vendor lock‑in"
+        }
+      },
+      "claims": [
+        {
+          "text": "ERPNext is open source and avoids vendor lock‑in",
+          "kind": "explanation",
+          "source_ids": [],
+          "quotes": []
+        }
+      ],
+      "min_duration_s": 12.0,
+      "transition_in": "fade"
+    },
+    {
+      "scene_id": "selling_workflow_diagram",
+      "narration": {
+        "text": "جیسے ہی گاہک رابطہ کرتا ہے، ERPNext میں اس کا ریکارڈ بن جاتا ہے۔ پھر آپ کوٹیشن تیار کرتے ہیں جس میں قیمتیں اور ڈسکاؤنٹ ہو سکتے ہیں۔ گاہک کی منظوری پر کوٹیشن سیلز آرڈر بن جاتی ہے اور پھر سیلز انوائس جاری ہوتی ہے۔ آخر میں سیلز رپورٹ تیار ہوتی ہے جو کاروبار کی کارکردگی دکھاتی ہے۔",
+        "pronunciations": [],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "diagram",
+        "heading": {
+          "ur": "فروخت کا ورک فلو",
+          "en": "Selling workflow"
+        },
+        "layout": "hub",
+        "nodes": [
+          {
+            "id": "customer",
+            "label": {
+              "ur": "گاہک",
+              "en": "Customer"
+            }
+          },
+          {
+            "id": "quotation",
+            "label": {
+              "ur": "کوٹیشن",
+              "en": "Quotation"
+            }
+          },
+          {
+            "id": "sales_order",
+            "label": {
+              "ur": "سیلز آرڈر",
+              "en": "Sales Order"
+            }
+          },
+          {
+            "id": "invoice",
+            "label": {
+              "ur": "سیلز انوائس",
+              "en": "Invoice"
+            }
+          },
+          {
+            "id": "report",
+            "label": {
+              "ur": "سیلز رپورٹ",
+              "en": "Report"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "source": "customer",
+            "target": "quotation"
+          },
+          {
+            "source": "quotation",
+            "target": "sales_order"
+          },
+          {
+            "source": "sales_order",
+            "target": "invoice"
+          },
+          {
+            "source": "invoice",
+            "target": "report"
+          }
+        ]
+      },
+      "claims": [
+        {
+          "text": "The Selling module in ERPNext brings your customer records, quotations, orders, invoices, pricing, and sales reports into one connected workflow.",
+          "kind": "documented",
+          "source_ids": [
+            "src1"
+          ],
+          "quotes": [
+            "The Selling module in ERPNext brings your customer records, quotations, orders, invoices, pricing, and sales reports into one connected workflow."
+          ]
+        },
+        {
+          "text": "ERPNext میں ہر دستاویز اگلی میں بہاؤ کرتی ہے، اس سے ڈیٹا دوبارہ داخل نہیں کرنا پڑتا۔",
+          "kind": "explanation",
+          "source_ids": [],
+          "quotes": []
+        },
+        {
+          "text": "Al‑Madina Auto Parts کے لیے یہ سلسلہ گاہک کے رابطے سے رپورٹ تک صرف چند کلکس میں مکمل ہو جاتا ہے۔",
+          "kind": "example",
+          "source_ids": [],
+          "quotes": []
+        }
+      ],
+      "min_duration_s": 12.0,
+      "transition_in": "fade"
+    },
+    {
+      "scene_id": "who_for",
+      "narration": {
+        "text": "ERPNext کے سیلنگ ماڈیول سے کون فائدہ اٹھاتا ہے؟ دکانداروں کے لیے آرڈرز جلدی داخل ہوتے ہیں، گودام عملے کے لیے اسٹاک کی درستگی رہتی ہے، اور اکاؤنٹنٹس کے لیے انوائس اور رپورٹس خودکار ہوتی ہیں۔ یہ سب مل کر کاروبار کو منظم بناتے ہیں۔",
+        "pronunciations": [],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "title",
+        "title": {
+          "ur": "ERPNext کے فائدے",
+          "en": "Who benefits from ERPNext"
+        },
+        "subtitle": {
+          "ur": "دکاندار، گودام عملہ اور اکاؤنٹنٹ کے لیے",
+          "en": "For shop owners, warehouse staff and accountants"
+        }
+      },
+      "claims": [
+        {
+          "text": "ERPNext کے سیلنگ ماڈیول سے دکاندار، گودام عملہ اور اکاؤنٹنٹ کو بہتر کارکردگی ملتی ہے۔",
+          "kind": "explanation",
+          "source_ids": [],
+          "quotes": []
+        }
+      ],
+      "min_duration_s": 12.0,
+      "transition_in": "fade"
+    },
+    {
+      "scene_id": "chapter_almadina_example",
+      "chapter_title": {
+        "ur": "Al‑Madina Auto Parts کی مثال",
+        "en": "Al‑Madina Auto Parts Example"
+      },
+      "narration": {
+        "text": "اب Al‑Madina Auto Parts کا سیلنگ عمل دیکھیں۔",
+        "pronunciations": [],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "chapter",
+        "chapter_number": 3,
+        "title": {
+          "ur": "Al‑Madina Auto Parts کی مثال",
+          "en": "Al‑Madina Auto Parts Example"
+        }
+      },
+      "claims": [],
+      "min_duration_s": 4.0,
+      "transition_in": "fade"
+    },
+    {
+      "scene_id": "almadina_today",
+      "narration": {
+        "text": "المدینہ آٹو پارٹس میں ہر روز تقریباً 120 Sales Invoices تیار ہوتی ہیں۔ اسٹاک کا ریکارڈ رجسٹر اور کاغذی فائلوں میں رکھا جاتا ہے، جبکہ قیمتیں اور ڈسکاؤنٹس ہاتھ سے حساب کی جاتی ہیں۔ ہر آئٹم کا اندراج دستی طور پر ہوتا ہے، اس لیے گاہک کے آرڈر سے انوائس تک کا عمل کئی منٹ لگتا ہے اور غلطیاں عام ہیں۔ اس وجہ سے رپورٹنگ بھی دیر سے ہوتی ہے۔",
+        "pronunciations": [],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "business_example",
+        "heading": {
+          "ur": "المدینہ کی موجودہ سیلنگ پروسیس",
+          "en": "Al-Madina Current Selling Process"
+        },
+        "business": "Al-Madina Auto Parts",
+        "scenario": "المدینہ میں روزانہ 120 Sales Invoices بنتی ہیں۔",
+        "data_points": [
+          {
+            "label": {
+              "ur": "اشیاء",
+              "en": "Items"
+            },
+            "value": "2,500"
+          },
+          {
+            "label": {
+              "ur": "روزانہ بل",
+              "en": "Daily invoices"
+            },
+            "value": "120"
+          },
+          {
+            "label": {
+              "ur": "سپلائرز",
+              "en": "Suppliers"
+            },
+            "value": "35"
+          },
+          {
+            "label": {
+              "ur": "گودام",
+              "en": "Warehouses"
+            },
+            "value": "2"
+          }
+        ]
+      },
+      "claims": [],
+      "min_duration_s": 12.0,
+      "transition_in": "fade"
+    },
+    {
+      "scene_id": "almadina_before_after",
+      "narration": {
+        "text": "اب دیکھتے ہیں کہ المدینہ آٹو پارٹس میں کاغذی سیلز کے مسائل کیسے ERPNext کے Selling ماڈیول سے حل ہوتے ہیں۔ ایک گاہک کی Quotation فوراً Sales Order بن جاتی ہے، پھر ایک کلک سے Invoice تیار ہو جاتی ہے۔ اسٹاک خود بخود Warehouse میں کم ہوتا ہے اور Pricing Rule سے ڈسکاؤنٹ لگ جاتا ہے، جس سے رپورٹنگ فوری ملتی ہے۔",
+        "pronunciations": [],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "comparison",
+        "heading": {
+          "ur": "المدینہ آٹو پارٹس: ہاتھ سے سیلز بمقابلہ ERPNext",
+          "en": "Al-Madina: Manual vs ERPNext"
+        },
+        "left": {
+          "title": {
+            "ur": "ERPNext کے ساتھ سیلز ورک فلو",
+            "en": "ERPNext Workflow"
+          },
+          "points": [
+            {
+              "ur": "Quotation سے Sales Order ایک کلک",
+              "en": "Quotation to Order in one click"
+            },
+            {
+              "ur": "Pricing Rule سے خودکار ڈسکاؤنٹ",
+              "en": "Automatic discounts via Pricing Rule"
+            },
+            {
+              "ur": "انویس فوری بنائی جاتی ہے",
+              "en": "Invoice generated instantly"
+            },
+            {
+              "ur": "اسٹاک اپ ڈیٹ ریئل ٹائم",
+              "en": "Real-time stock update"
+            },
+            {
+              "ur": "رپورٹس فوراً دستیاب",
+              "en": "Instant reporting"
+            }
+          ],
+          "tone": "positive"
+        },
+        "right": {
+          "title": {
+            "ur": "کاغذی سیلز عمل",
+            "en": "Manual Process"
+          },
+          "points": [
+            {
+              "ur": "دستی اندراج میں دیر",
+              "en": "Slow manual entry"
+            },
+            {
+              "ur": "قیمتوں کا حساب غلط",
+              "en": "Pricing errors"
+            },
+            {
+              "ur": "انوائس بنانا سست",
+              "en": "Slow invoicing"
+            },
+            {
+              "ur": "اسٹاک ریکارڈ غلط",
+              "en": "Inaccurate stock"
+            },
+            {
+              "ur": "رپورٹنگ تاخیر",
+              "en": "Delayed reporting"
+            }
+          ],
+          "tone": "negative"
+        }
+      },
+      "claims": [
+        {
+          "text": "ERPNext کے Selling ماڈیول میں Quotation، Sales Order اور Invoice ایک ہی ورک فلو میں منسلک ہیں۔",
+          "kind": "explanation",
+          "source_ids": [],
+          "quotes": []
+        },
+        {
+          "text": "Pricing Rule کے ذریعے ڈسکاؤنٹ خودکار طور پر لاگو ہو جاتا ہے۔",
+          "kind": "explanation",
+          "source_ids": [],
+          "quotes": []
+        },
+        {
+          "text": "انویس بننے کے بعد Warehouse میں اسٹاک ریئل ٹائم کم ہو جاتا ہے۔",
+          "kind": "explanation",
+          "source_ids": [],
+          "quotes": []
+        }
+      ],
+      "min_duration_s": 12.0,
+      "transition_in": "fade"
+    },
+    {
+      "scene_id": "almadina_benefits",
+      "narration": {
+        "text": "جب المدینہ آٹو پارٹس ERPNext کا سیلنگ ماڈیول استعمال کرتا ہے تو ہر نئی فروخت کا عمل صرف چند سیکنڈ میں مکمل ہو جاتا ہے۔ گاہک کی Quotation فوری Sales Order بن جاتی ہے، سسٹم خود اسٹاک کم کر دیتا ہے اور Pricing Rule کے ذریعے ڈسکاؤنٹ لگ جاتا ہے۔ اس سب کے بعد رپورٹیں ڈیش بورڈ پر ریئل‑ٹائم دکھائی دیتی ہیں، جس سے فیصلے فوری اور درست ہوتے ہیں۔",
+        "pronunciations": [],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "bullet_list",
+        "heading": {
+          "ur": "مدینہ کے لیے ERPNext کے فائدے",
+          "en": "Benefits for Al-Madina"
+        },
+        "bullets": [
+          {
+            "text": {
+              "ur": "تیز آرڈر انٹری",
+              "en": "Fast Order Entry"
+            },
+            "icon": "order"
+          },
+          {
+            "text": {
+              "ur": "صحیح اسٹاک",
+              "en": "Accurate Stock"
+            },
+            "icon": "stock"
+          },
+          {
+            "text": {
+              "ur": "ریئل‑ٹائم رپورٹس",
+              "en": "Real‑time Reports"
+            },
+            "icon": "report"
+          }
+        ]
+      },
+      "claims": [
+        {
+          "text": "یہ فوائد وقت بچاتے ہیں اور بہتر فیصلہ سازی کو ممکن بناتے ہیں۔",
+          "kind": "explanation",
+          "source_ids": [],
+          "quotes": []
+        }
+      ],
+      "min_duration_s": 12.0,
+      "transition_in": "fade"
+    },
+    {
+      "scene_id": "dashboard_snapshot",
+      "narration": {
+        "text": "یہاں ہم آپ کو Al‑Madina Auto Parts کے لیے تیار کردہ سیلز ڈیش بورڈ دکھاتے ہیں۔ کل فروخت 2,5 ملین روپے، زیرِ التوا آرڈرز 35، اور سب سے زیادہ فروخت ہونے والے آئٹمز‑ Brake Pad، Filter اور Battery۔ یہ اعداد و شمار ریئل‑ٹائم اپ ڈیٹ ہوتے ہیں اور آپ کو فوری فیصلے کرنے میں مدد دیتے ہیں۔",
+        "pronunciations": [],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "dashboard",
+        "heading": {
+          "ur": "سیلز ڈیش بورڈ",
+          "en": "Sales Dashboard"
+        },
+        "metrics": [
+          {
+            "label": {
+              "ur": "کل فروخت",
+              "en": "Total Sales"
+            },
+            "value": 2500000.0,
+            "prefix": "Rs",
+            "suffix": "",
+            "decimals": 0
+          },
+          {
+            "label": {
+              "ur": "زیرِ التوا آرڈرز",
+              "en": "Pending Orders"
+            },
+            "value": 35.0,
+            "prefix": "",
+            "suffix": "",
+            "decimals": 0
+          },
+          {
+            "label": {
+              "ur": "سب سے زیادہ فروخت شدہ آئٹم کی یونٹس",
+              "en": "Top Item Units"
+            },
+            "value": 1200.0,
+            "prefix": "",
+            "suffix": "",
+            "decimals": 0
+          }
+        ]
+      },
+      "claims": [
+        {
+          "text": "Al‑Madina Auto Parts کے پاس 2,500 آئٹمز اور روزانہ 120 انوائسز ہیں۔",
+          "kind": "example",
+          "source_ids": [],
+          "quotes": []
+        },
+        {
+          "text": "ڈیش بورڈ میں کل فروخت 2.5 ملین روپے دکھائی گئی ہے۔",
+          "kind": "example",
+          "source_ids": [],
+          "quotes": []
+        },
+        {
+          "text": "یہ اعداد و شمار ریئل‑ٹائم اپ ڈیٹ ہوتے ہیں، اس سے فوری فیصلے ممکن ہوتے ہیں۔",
+          "kind": "explanation",
+          "source_ids": [],
+          "quotes": []
+        }
+      ],
+      "min_duration_s": 12.0,
+      "transition_in": "fade"
+    },
+    {
+      "scene_id": "quiz_basic_concepts",
+      "narration": {
+        "text": "اب ایک سوال: ERPNext کی سیلز سائیکل میں کون سا دستاویز سب سے پہلے بنتا ہے؟ اختیارات کو غور سے سنیں اور سوچیں۔",
+        "pronunciations": [],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "quiz",
+        "question_index": 0,
+        "reveal_answer": true
+      },
+      "claims": [
+        {
+          "text": "Quotations come before orders and invoices in the ERPNext sales workflow.",
+          "kind": "documented",
+          "source_ids": [
+            "src1"
+          ],
+          "quotes": [
+            "customer records, quotations, orders, invoices, pricing"
+          ]
+        }
+      ],
+      "min_duration_s": 12.0,
+      "transition_in": "fade"
+    },
+    {
+      "scene_id": "quiz_pricing_rule",
+      "narration": {
+        "text": "اب ایک سوال: رعایتیں کہاں ترتیب دی جاتی ہیں – Pricing Rule میں یا Customer ریکارڈ میں؟ اختیارات کو سنیں اور سوچیں۔",
+        "pronunciations": [],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "quiz",
+        "question_index": 1,
+        "reveal_answer": true
+      },
+      "claims": [
+        {
+          "text": "Use a Pricing Rule to apply discounts when defined conditions are met.",
+          "kind": "documented",
+          "source_ids": [
+            "src1"
+          ],
+          "quotes": [
+            "Use a [Pricing Rule](/erpnext/pricing-rule) to apply discounts, special rates, margins, or product discounts when defined conditions are met."
+          ]
+        }
+      ],
+      "min_duration_s": 11.0,
+      "transition_in": "fade"
+    },
+    {
+      "scene_id": "summary",
+      "narration": {
+        "text": "ہم نے دیکھا کہ Selling ماڈیول کس طرح گاہک، Quotation، Sales Order، اور Invoice کو ایک سلسلے میں جوڑتا ہے، یعنی ایک integrated workflow۔ یہ سسٹم open source ہے، اس لیے آپ کا ڈیٹا آپ کے پاس ہی رہتا ہے اور کوئی lock‑in نہیں۔ المدینہ آٹو پارٹس نے اس سے آرڈرز جلدی داخل کیے، سٹاک کی درستگی بڑھی، اور ریئل‑ٹائم رپورٹس ملیں۔",
+        "pronunciations": [],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "summary",
+        "heading": {
+          "ur": "ERPNext کے کلیدی نکات",
+          "en": "Key points"
+        },
+        "points": [
+          {
+            "ur": "ایک ہی ورک فلو: Customer → Quotation → Sales Order → Invoice",
+            "en": "Unified workflow"
+          },
+          {
+            "ur": "Open source: ڈیٹا آپ کا، کوئی lock‑in نہیں",
+            "en": "Open source, no lock‑in"
+          },
+          {
+            "ur": "Al‑Madina کے لیے: تیز آرڈر انٹری، درست اسٹاک، ریئل‑ٹائم رپورٹس",
+            "en": "Benefits for Al-Madina"
+          }
+        ]
+      },
+      "claims": [
+        {
+          "text": "Recap of key points.",
+          "kind": "explanation",
+          "source_ids": [],
+          "quotes": []
+        },
+        {
+          "text": "Al-Madina Auto Parts نے ERPNext سے تیز آرڈر انٹری، درست اسٹاک، اور ریئل‑ٹائم رپورٹس حاصل کیں۔",
+          "kind": "example",
+          "source_ids": [],
+          "quotes": []
+        }
+      ],
+      "min_duration_s": 12.0,
+      "transition_in": "fade"
+    },
+    {
+      "scene_id": "outro",
+      "narration": {
+        "text": "آج کا سبق ختم ہوا۔ ہم نے Selling ماڈیول کے اہم نکات دیکھیے۔ اگلے سبق میں ہم Purchasing ماڈیول کی خصوصیات سیکھیں گے۔ دیکھنے کا شکریہ!",
+        "pronunciations": [],
+        "pause_after_s": 0.4
+      },
+      "visual": {
+        "template": "outro",
+        "call_to_action": {
+          "ur": "اگلا سبق ضرور دیکھیں",
+          "en": "Watch the next lesson"
+        },
+        "next_lesson_id": "S02E03",
+        "next_lesson_title": {
+          "ur": "ERPNext کے پیچھے کی ٹیکنالوجی",
+          "en": "Under the Hood: Frappe Framework"
+        }
+      },
+      "claims": [],
+      "min_duration_s": 12.0,
+      "transition_in": "fade"
+    }
+  ],
+  "quiz": [
+    {
+      "question": {
+        "ur": "ERPNext کی سیلز سائیکل میں کون سا دستاویز سب سے پہلے بنتا ہے؟",
+        "en": "Which document comes first in the ERPNext sales cycle?"
+      },
+      "options": [
+        {
+          "ur": "کسٹمر ریکارڈ",
+          "en": "Customer Record"
+        },
+        {
+          "ur": "کوٹیشن",
+          "en": "Quotation"
+        },
+        {
+          "ur": "سیلز آرڈر",
+          "en": "Sales Order"
+        },
+        {
+          "ur": "انویس",
+          "en": "Invoice"
+        }
+      ],
+      "correct_index": 1,
+      "explanation": "کوٹیشن پہلے بنائی جاتی ہے، پھر سیلز آرڈر اور انویس۔"
+    },
+    {
+      "question": {
+        "ur": "رعایتیں کہاں ترتیب دی جاتی ہیں – Pricing Rule میں یا Customer ریکارڈ میں؟",
+        "en": "Where do you configure discounts – in Pricing Rule or Customer record?"
+      },
+      "options": [
+        {
+          "ur": "Pricing Rule میں",
+          "en": "Pricing Rule"
+        },
+        {
+          "ur": "Customer ریکارڈ میں",
+          "en": "Customer record"
+        },
+        {
+          "ur": "Sales Order میں",
+          "en": "Sales Order"
+        }
+      ],
+      "correct_index": 0,
+      "explanation": "Discounts کو Pricing Rule میں ترتیب دیا جاتا ہے جیسا کہ سورس میں کہا گیا ہے۔"
+    }
+  ],
+  "youtube": {
+    "title": "ERPNext کی اہم خصوصیات | Key Features of ERPNext | ERPNext Urdu Course S02E02 | WebPenter",
+    "description": "ERPNext کے سیلنگ ماڈیول کی اہم خصوصیات اور Al‑Madina Auto Parts کے لئے اس کے فائدے دیکھیں۔ تمام معلومات سرکاری دستاویزات پر مبنی ہیں۔\n\nExplore the core features of ERPNext's Selling module and see how Al‑Madina Auto Parts can benefit. All information is based on official ERPNext documentation.\n\nSource:\nhttps://docs.frappe.io/erpnext/selling\nhttps://docs.frappe.io/erpnext/buying\nhttps://docs.frappe.io/erpnext/stock\nhttps://docs.frappe.io/erpnext/accounting-introduction\n\nAl-Madina Auto Parts is a fictional business used for teaching examples.\n\nProduced by WebPenter.\nERPNext and the ERPNext logo are trademarks of Frappe Technologies Pvt. Ltd. This course is produced independently by WebPenter and is not affiliated with or endorsed by Frappe.",
+    "tags": [
+      "ERPNext",
+      "Selling module",
+      "Urdu tutorial",
+      "Al-Madina",
+      "Pakistani business",
+      "ERP software"
+    ],
+    "category_id": "27",
+    "default_language": "ur",
+    "privacy_status": "private"
+  }
+}
