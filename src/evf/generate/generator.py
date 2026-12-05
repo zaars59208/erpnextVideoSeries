@@ -344,6 +344,13 @@ def plan_problems(plan: LessonPlan, brief: LessonBrief) -> list[str]:
             problems.append(f"{s.scene_id}: unknown section refs {unknown}")
     if not any(s.sections for s in scenes):
         problems.append("no scene cites a source section; the lesson must teach from the source")
+    cited_pages = {r.split("#", 1)[0] for s in scenes for r in s.sections}
+    uncited = [sid for sid, _ in brief.sources if sid not in cited_pages]
+    if uncited:
+        problems.append(
+            f"source page(s) {uncited} are never cited: the lesson must teach every page, so add "
+            "or change content scenes to cite their sections (keep the total length)"
+        )
     if not 2 <= len(plan.glossary) <= 5:
         problems.append("glossary needs 2 to 5 terms")
     try:
@@ -472,6 +479,25 @@ def salvage_scene(
     return scene.model_copy(update={"claims": claims}), notes
 
 
+def _bt_plain(t: BilingualText) -> str:
+    return f"{t.ur} ({t.en})"
+
+
+def outro_problems(scene: Scene, brief: LessonBrief) -> list[str]:
+    """The outro must name the real next lesson (models invent one from the topic)."""
+    if scene.visual.template != "outro" or brief.next_lesson is None:
+        return []
+    title = brief.next_lesson[1]
+    spoken = normalize_urdu(scene.narration.text).casefold()
+    names = [normalize_urdu(title.ur).casefold(), (title.en or "").casefold()]
+    if any(n and n in spoken for n in names):
+        return []
+    return [
+        f"the outro must name the next lesson by its title {title.ur!r} ({title.en}); "
+        "do not describe a different next lesson"
+    ]
+
+
 # --------------------------------------------------------------------------- examples
 @cache
 def _reference_scenes() -> dict[str, dict[str, Any]]:
@@ -492,8 +518,12 @@ def _reference_scenes() -> dict[str, dict[str, Any]]:
     return out
 
 
+_HYPHENS = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-"})
+
+
 def _parse_json(text: str) -> Any:
-    text = normalize_urdu(text.strip())
+    # Non-breaking and other dash look-alikes become a plain hyphen ("Al-Madina").
+    text = normalize_urdu(text.strip()).translate(_HYPHENS)
     if text.startswith("```"):
         text = text.split("\n", 1)[1].rsplit("```", 1)[0]
     return json.loads(text)
@@ -802,6 +832,7 @@ class LessonGenerator:
                 asked[id(scene)] = question
             notes: list[str] = []
             problems = scene_problems(scene, source_ids, notes=notes)
+            problems += outro_problems(scene, ctx.brief)
             if not problems:
                 self.notes += [f"scene {planned.scene_id}: {n}" for n in notes]
             return scene, problems
@@ -908,7 +939,9 @@ class LessonGenerator:
                     )
             if planned.template == "outro":
                 extras.append(
-                    f"NEXT LESSON: {brief.next_lesson[0]} {brief.next_lesson[1].ur}"
+                    f"NEXT LESSON: {brief.next_lesson[0]} {_bt_plain(brief.next_lesson[1])}. "
+                    f"The narration names it with its Urdu title exactly as written here "
+                    f"({brief.next_lesson[1].ur}) and says nothing else about its content."
                     if brief.next_lesson
                     else "NEXT LESSON: none (this is the last lesson)"
                 )

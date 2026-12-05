@@ -20,10 +20,12 @@ from evf.generate.generator import (
     GenerationError,
     LessonGenerator,
     LessonPlan,
+    _parse_json,
     _validation_messages,
     build_brief,
     checkpoint_mismatch,
     normalize_plan,
+    outro_problems,
     plan_problems,
     scene_output_model,
     scene_problems,
@@ -930,6 +932,38 @@ def test_a_scene_that_never_has_the_right_shape_still_fails() -> None:
     ids = [s["scene_id"] for s in _plan_from_s02e01()["scenes"]]
     result = LessonGenerator(_llm(FakeGroq(_by_scene({ids[3]: -1})))[0]).generate(_brief())
     assert not result.ok and result.lesson is None
+
+
+def test_plan_must_teach_every_source_page() -> None:
+    """S02E02 run 6 planned only the Selling page of a four-module tour."""
+    course = load_course(COURSE_PATH)
+    brief = build_brief(
+        course, "S02E02", list(_four_sources().values()), today="2026-12-05", duration_target_s=330
+    )
+    plan = LessonPlan.model_validate(_plan_from_s02e01())
+    problems = plan_problems(plan, brief)
+    assert any("['src2', 'src3', 'src4'] are never cited" in p for p in problems)
+
+
+def test_outro_must_name_the_real_next_lesson() -> None:
+    course = load_course(COURSE_PATH)
+    brief = build_brief(
+        course, "S02E02", list(_four_sources().values()), today="2026-12-05", duration_target_s=330
+    )
+    outro = Lesson.model_validate(_lesson_dict()).scenes[-1]
+    wrong = outro.model_copy(
+        update={"narration": outro.narration.model_copy(update={"text": "اگلے سبق میں Buying"})}
+    )
+    assert outro_problems(wrong, brief) and "Frappe Framework" in outro_problems(wrong, brief)[0]
+    title = brief.next_lesson[1].ur  # type: ignore[index]
+    right = outro.model_copy(
+        update={"narration": outro.narration.model_copy(update={"text": f"اگلا سبق: {title}"})}
+    )
+    assert outro_problems(right, brief) == []
+
+
+def test_dash_look_alikes_become_plain_hyphens() -> None:
+    assert _parse_json('{"a": "Al' + chr(0x2011) + 'Madina"}') == {"a": "Al-Madina"}
 
 
 # ---------------------------------------------------------------- catalogue edits

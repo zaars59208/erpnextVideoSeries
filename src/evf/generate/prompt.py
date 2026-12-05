@@ -213,7 +213,8 @@ LANGUAGE
 
 EXAMPLE BUSINESS: Al-Madina Auto Parts (fictional), a Lahore auto-parts wholesaler and retailer:
 brake pads, filters, batteries, lubricants; ~2,500 items, ~120 invoices a day, 35 suppliers,
-2 warehouses; amounts in "Rs.". Use it for every practical example.
+2 warehouses; amounts in "Rs.". Use it for every practical example. Spell it exactly
+"Al-Madina Auto Parts" in English (plain hyphen) and "المدینہ آٹو پارٹس" in Urdu.
 """
 
 
@@ -227,6 +228,9 @@ def plan_prompt(brief: LessonBrief, sources_text: str, reference_outline: str) -
         "- Plan only what the SOURCE supports. Do not plan a workflow, menu, screen or feature the",
         "  source does not describe; if the source is short, use fewer content scenes and more",
         "  Al-Madina examples of what it does say.",
+        "- Cover EVERY source page (src1, src2, ...): the lesson teaches all of them, so give each",
+        "  page at least one content scene that cites its sections, and share the time fairly",
+        "  between pages. Do not spend the lesson on one page.",
         "- scenes: the first uses template intro, the last outro. scene_id is unique snake_case.",
         "- 3 to 6 chapters. chapter_title marks the first scene of a chapter: the intro starts",
         "  chapter one; a later chapter starts with a `chapter` scene (which always has a",
@@ -240,8 +244,9 @@ def plan_prompt(brief: LessonBrief, sources_text: str, reference_outline: str) -
         "- End with 1 to 3 quiz scenes, then a summary, then the outro. A quiz scene's brief says",
         "  what it asks; its sections say where the answer is. The question is written later.",
         "- `brief` says in English what the scene teaches and which facts it uses. `sections` lists",
-        "  the source section refs (like src1#2) it draws on; empty for intro, chapter, outro and",
-        "  Al-Madina-only scenes.",
+        "  the source section refs (like src1#2) it draws on; empty only for intro, chapter and",
+        "  outro. An Al-Madina scene (business_example, comparison, dashboard) lists the sections",
+        "  of the ERPNext features it shows, so it is written from them.",
         f"- seconds: spoken length of the scene. All seconds together: about"
         f" {brief.duration_target_s}. Typical: intro 15-18, chapter 5, content 18-27, quiz 10-13,"
         " summary 20, outro 12.",
@@ -324,7 +329,8 @@ TEMPLATE_HINTS: dict[str, str] = {
     "options (every `ur` with Urdu words), correct_index (0-based) and a one-sentence Urdu "
     "`explanation`. Exactly one option is correct according to the SOURCE; wrong options are "
     "clearly wrong, never invented ERPNext features. Add a documented claim, with a quote, for "
-    "the correct answer. The narration reads the question and options aloud and asks the viewer "
+    "the correct answer whose quote itself states that answer (a list of names does not prove "
+    "an order or a rule). The narration reads the question and options aloud and asks the viewer "
     "to pause and think; it does not reveal the answer.",
     "summary": "heading and 2-6 recap points of this lesson.",
     "outro": "call_to_action is short; next lesson fields are filled automatically. Narration "
@@ -379,9 +385,13 @@ def scene_prompt(ctx: SceneContext) -> str:
         f"    {MAX_QUOTE_CHARS} characters, no ellipses, no translation, no paraphrase). Quotes are",
         "    checked automatically; a quote that is not found word for word fails the scene.",
         "  * explanation: your own teaching wording, analogies, recaps. It may NOT introduce any",
-        "    ERPNext fact that the sources do not state.",
+        "    ERPNext fact that the sources do not state: never say what ERPNext does, has,",
+        "    automates or how fast (one click, real time, stock is reduced when ...) unless a",
+        "    SOURCE section says it. If it does, make it a documented claim with its quote; if it",
+        "    does not, leave it out of the narration and the screen as well.",
         "  * example: anything about Al-Madina Auto Parts. Never mark a claim about Al-Madina",
         "    as documented; state the ERPNext fact behind it as a separate documented claim.",
+        "    An Al-Madina example only uses ERPNext features the SOURCE below describes.",
         f"- Template: {TEMPLATE_HINTS.get(ctx.template, '')}",
         "- Speak these glossary terms where they fit naturally: " + ", ".join(ctx.glossary_terms),
         "",
