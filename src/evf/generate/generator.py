@@ -37,6 +37,7 @@ from evf.generate.prompt import (
     reference_outline,
     scene_prompt,
     scene_repair_prompt,
+    scene_retry_note,
     sources_for_plan,
     sources_for_scene,
     split_sections,
@@ -73,6 +74,7 @@ from evf.validation import (
 )
 
 MAX_REPAIRS = 2
+MAX_FAILED_IN_A_ROW = 3  # then the problem is not one scene: stop and save the allowance
 DEFAULT_DURATION_S = 360
 DURATION_SLACK = 0.20
 
@@ -232,11 +234,24 @@ def build_brief(
 
 
 # --------------------------------------------------------------------------- checks
+_URDU_FIELD_HINT = (
+    "must be written in Urdu script (Arabic letters, like اردو), not English or Roman Urdu; "
+    "English ERPNext terms may stay inside the Urdu sentence"
+)
+
+
 def _validation_messages(exc: ValidationError, prefix: str = "schema") -> list[str]:
+    """Readable problems for a repair: where, what is wrong, and what was written."""
     out = []
     for err in exc.errors()[:20]:
         loc = ".".join(str(p) for p in err["loc"])
-        out.append(f"{prefix}: {loc}: {err['msg']}")
+        msg = err["msg"]
+        if "must contain Urdu" in msg:
+            msg = _URDU_FIELD_HINT
+        given = err.get("input")
+        if isinstance(given, str) and given:
+            msg += f" (you wrote {given[:80]!r})"
+        out.append(f"{prefix}: {loc}: {msg}")
     return out
 
 
@@ -428,11 +443,47 @@ def _parse_json(text: str) -> Any:
     return json.loads(text)
 
 
+# --------------------------------------------------------------------------- checkpoint
+CHECKPOINT_VERSION = 1
+
+
+def checkpoint_mismatch(data: dict[str, Any], brief: LessonBrief) -> str | None:
+    """Why a saved checkpoint cannot be resumed for this brief, or None if it can."""
+    if data.get("version") != CHECKPOINT_VERSION:
+        return "it was written by another version of the generator"
+    if data.get("lesson_id") != brief.lesson_id:
+        return f"it is for {data.get('lesson_id')}, not {brief.lesson_id}"
+    if data.get("duration_target_s") != brief.duration_target_s:
+        return "the target duration changed"
+    if data.get("sources") != {doc.url: doc.sha256 for _, doc in brief.sources}:
+        return "the official pages changed since it was made"
+    if "plan" not in data:
+        return "it has no plan"
+    try:
+        LessonPlan.model_validate(data["plan"])
+    except ValidationError:
+        return "its plan no longer validates"
+    return None
+
+
 # --------------------------------------------------------------------------- generator
 class LessonGenerator:
-    def __init__(self, llm: GroqJSON, *, log: Callable[[str], None] = lambda _m: None) -> None:
+    """Plan, then one request per scene. Every exchange can be recorded (`record`), and
+    progress is handed to `save` after the plan and after each finished scene, so a run
+    that fails part-way can be resumed: finished scenes are reused, failed ones redone."""
+
+    def __init__(
+        self,
+        llm: GroqJSON,
+        *,
+        log: Callable[[str], None] = lambda _m: None,
+        record: Callable[[dict[str, Any]], None] = lambda _e: None,
+        save: Callable[[dict[str, Any]], None] = lambda _c: None,
+    ) -> None:
         self.llm = llm
         self.log = log
+        self.record = record
+        self.save = save
         self.repairs = 0
         self.notes: list[str] = []  # for the human reviewer
         self.questions: dict[str, QuizQuestion] = {}  # quiz scene id -> its question
@@ -449,11 +500,12 @@ class LessonGenerator:
         check: Callable[[str], tuple[T | None, list[str]]],
         repair: Callable[[list[str], str], str],
         effort: str | None = None,
+        max_repairs: int = MAX_REPAIRS,
     ) -> tuple[T | None, list[str]]:
         problems: list[str] = []
         value: T | None = None
         current = prompt
-        for attempt in range(MAX_REPAIRS + 1):
+        for attempt in range(max_repairs + 1):
             if attempt:
                 self.repairs += 1
                 self.log(f"{label}: repair {attempt}: {'; '.join(problems)[:600]}")
@@ -474,8 +526,18 @@ class LessonGenerator:
                 value, problems, text = None, [str(exc)], ""
             else:
                 value, problems = check(text)
-                if value is not None and not problems:
-                    return value, []
+            self.record(
+                {
+                    "label": label,
+                    "attempt": attempt,
+                    "effort": effort or self.llm.reasoning_effort,
+                    "prompt": current,
+                    "response": text,
+                    "problems": problems,
+                }
+            )
+            if value is not None and not problems:
+                return value, []
             current = prompt + "\n\n" + repair(problems, text)
             room = self.llm.tpm_limit - estimate_tokens(current) - 200
             if room < min(max_output, FRESH_OUTPUT_ROOM):
@@ -550,27 +612,70 @@ class LessonGenerator:
                 self.notes += [f"scene {planned.scene_id}: {n}" for n in notes]
             return scene, problems
 
-        return self._with_repairs(
+        schema = model.model_json_schema()
+        scene, problems = self._with_repairs(
             planned.scene_id,
             scene_prompt(ctx),
-            schema=model.model_json_schema(),
+            schema=schema,
             name=f"scene_{planned.template}",
             max_output=SCENE_MAX_OUTPUT,
             check=check,
             repair=scene_repair_prompt,
         )
+        if scene is not None and not problems:
+            return scene, []
+        # Repairs tend to repeat a mistake. Start over at full effort, warned about it.
+        self.log(f"{planned.scene_id}: repairs did not fix it; one fresh attempt")
+        self.repairs += 1
+        return self._with_repairs(
+            f"{planned.scene_id} (fresh)",
+            scene_prompt(ctx) + "\n\n" + scene_retry_note(problems),
+            schema=schema,
+            name=f"scene_{planned.template}",
+            max_output=SCENE_MAX_OUTPUT,
+            check=check,
+            repair=scene_repair_prompt,
+            max_repairs=1,
+        )
 
     # ---- whole lesson
-    def generate(self, brief: LessonBrief) -> GenerationResult:
+    def generate(
+        self, brief: LessonBrief, *, resume: dict[str, Any] | None = None
+    ) -> GenerationResult:
         self.repairs = 0
         self.notes = []
         self.questions = {}
         source_ids = {sid: doc for sid, doc in brief.sources}
-        self.log("plan: requesting the lesson outline")
-        plan, problems = self.make_plan(brief)
-        if plan is None or problems:
-            return self._result(None, [f"plan: {p}" for p in problems])
+
+        done: dict[str, dict[str, Any]] = {}  # scene id -> finished scene from a checkpoint
+        plan: LessonPlan | None = None
+        if resume is not None:
+            reason = checkpoint_mismatch(resume, brief)
+            if reason:
+                self.log(f"resume: not used ({reason}); starting from scratch")
+            else:
+                plan = LessonPlan.model_validate(resume["plan"])
+                done = dict(resume.get("scenes", {}))
+                self.log(f"resume: reusing the plan and {len(done)} finished scene(s)")
+        if plan is None:
+            self.log("plan: requesting the lesson outline")
+            plan, problems = self.make_plan(brief)
+            if plan is None or problems:
+                return self._result(None, [f"plan: {p}" for p in problems])
         self.log(f"plan: {len(plan.scenes)} scenes")
+        checkpoint: dict[str, Any] = {
+            "version": CHECKPOINT_VERSION,
+            "lesson_id": brief.lesson_id,
+            "duration_target_s": brief.duration_target_s,
+            "sources": {doc.url: doc.sha256 for _, doc in brief.sources},
+            "plan": plan.model_dump(mode="json"),
+            # Earlier finished scenes stay saved even if this run stops before reaching them.
+            "scenes": dict(done),
+        }
+        self.save(checkpoint)
+        failed: dict[str, list[str]] = {}
+        in_a_row = 0
+        stopped = ""
 
         outline = [f"{s.scene_id} [{s.template}] {s.brief}" for s in plan.scenes]
         examples = _reference_scenes()
@@ -614,14 +719,73 @@ class LessonGenerator:
                 else "",
                 extras=extras,
             )
-            self.log(f"scene {i + 1}/{len(plan.scenes)}: {planned.scene_id} [{planned.template}]")
             fix = _fixer(planned, chapter_no, quiz_no, brief)
-            scene, problems = self.make_scene(ctx, planned, fix, source_ids)
-            if scene is None or problems:
-                return self._result(None, [f"scene {planned.scene_id}: {p}" for p in problems])
+            label = f"scene {i + 1}/{len(plan.scenes)}: {planned.scene_id} [{planned.template}]"
+            reused = self._reuse(done.get(planned.scene_id), planned, fix)
+            if reused is not None:
+                self.log(f"{label}: reused from the previous run")
+                scene = reused
+            else:
+                self.log(label)
+                made, problems = self.make_scene(ctx, planned, fix, source_ids)
+                if made is None or problems:
+                    # Keep going: one run then shows every problem, and the finished
+                    # scenes are kept for the next run.
+                    failed[planned.scene_id] = problems or ["no usable output"]
+                    self.log(f"{planned.scene_id}: FAILED: {'; '.join(failed[planned.scene_id])}")
+                    in_a_row += 1
+                    if in_a_row >= MAX_FAILED_IN_A_ROW:
+                        stopped = (
+                            f"stopped after {in_a_row} scenes in a row failed; the problem is "
+                            "probably not specific to one scene (see transcript.jsonl)"
+                        )
+                        self.log(stopped)
+                        break
+                    continue
+                scene = made
+            in_a_row = 0
             scenes.append(scene)
+            checkpoint["scenes"][planned.scene_id] = {
+                "scene": scene.model_dump(mode="json", exclude_none=True),
+                "question": self.questions[planned.scene_id].model_dump(mode="json")
+                if planned.scene_id in self.questions
+                else None,
+                "notes": [n for n in self.notes if n.startswith(f"scene {planned.scene_id}:")],
+            }
+            self.save(checkpoint)
 
+        if failed:
+            problems = [f"scene {sid}: {p}" for sid, ps in failed.items() for p in ps]
+            if stopped:
+                problems.append(stopped)
+            problems.append(
+                f"{len(scenes)} of {len(plan.scenes)} scenes are done and saved in the "
+                "checkpoint; resuming writes only the others"
+            )
+            return self._result(None, problems)
         return self._assemble(brief, plan, scenes)
+
+    def _reuse(
+        self, saved: dict[str, Any] | None, planned: PlannedScene, fix: Callable[[Scene], Scene]
+    ) -> Scene | None:
+        """A finished scene from a checkpoint, if it still fits this plan slot."""
+        if not saved:
+            return None
+        try:
+            scene = fix(Scene.model_validate(saved["scene"]))
+            question = (
+                QuizQuestion.model_validate(saved["question"]) if saved.get("question") else None
+            )
+        except (KeyError, ValidationError):
+            return None
+        if scene.visual.template != planned.template or (
+            planned.template == "quiz" and question is None
+        ):
+            return None
+        if question is not None:
+            self.questions[planned.scene_id] = question
+        self.notes += [str(n) for n in saved.get("notes", [])]
+        return scene
 
     def _assemble(
         self, brief: LessonBrief, plan: LessonPlan, scenes: list[Scene]
