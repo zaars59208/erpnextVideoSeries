@@ -40,7 +40,6 @@ seasons:
           - https://docs.frappe.io/erpnext/buying
           - https://docs.frappe.io/erpnext/stock
           - https://docs.frappe.io/erpnext/accounting-introduction
-        status: script_draft
       - lesson_id: S02E03
         title: { ur: ERPNext کے پیچھے کی ٹیکنالوجی, en: "Under the Hood: Frappe Framework" }
         # Frappe's own introduction and "why" pages; setup commands belong to Season 3.
