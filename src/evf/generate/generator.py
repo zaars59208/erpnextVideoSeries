@@ -384,6 +384,9 @@ def _check_quotes(claim: Claim, cited: list[SourceDoc], notes: list[str] | None)
     return problems
 
 
+# Chapter cards and the outro say nothing that needs a claim; every other scene does.
+_NO_CLAIM_TEMPLATES = frozenset({"chapter", "outro"})
+
 # Al-Madina Auto Parts in Latin or Urdu script (المدینہ / مدینہ and spelling variants).
 _ABOUT_EXAMPLE_BUSINESS = re.compile(r"al[\s-]*madina|مدین", re.IGNORECASE)
 
@@ -403,6 +406,11 @@ def scene_problems(
     if est > MAX_SCENE_NARRATION_S:
         problems.append(f"narration is about {est:.0f}s; keep it under {MAX_SCENE_NARRATION_S}s")
     v = scene.visual
+    if v.template not in _NO_CLAIM_TEMPLATES and not scene.claims:
+        problems.append(
+            "the scene has no claims; add at least one claim for what the narration says "
+            "('documented' with a verbatim quote and source id, or 'explanation' / 'example')"
+        )
     if isinstance(v, BulletListVisual):
         for i, b in enumerate(v.bullets):
             if len(b.text.ur) > MAX_ONSCREEN_UR_CHARS:
@@ -471,10 +479,31 @@ def salvage_scene(
                 {"text": claim.text, "kind": kind, "source_ids": known, "quotes": quotes}
             )
         )
+    if not claims and scene.visual.template not in _NO_CLAIM_TEMPLATES:
+        # The committed-lesson checks need a claim on every content scene; never invent a
+        # documented one, only mark the scene for the reviewer.
+        example = scene.visual.template == "business_example"
+        claims.append(
+            Claim(
+                text="CHECK: the generator wrote no claim for this scene; review its narration.",
+                kind=ClaimKind.EXAMPLE if example else ClaimKind.EXPLANATION,
+            )
+        )
+        notes.append(
+            "UNVERIFIED scene: no claims were written, so a placeholder "
+            f"'{claims[0].kind.value}' claim was added. Check the narration against the pages."
+        )
     notes += [
         p
         for p in problems
-        if not p.startswith(("quote not found", "documented claim has no", "claim cites unknown"))
+        if not p.startswith(
+            (
+                "quote not found",
+                "documented claim has no",
+                "claim cites unknown",
+                "the scene has no claims",
+            )
+        )
     ]
     return scene.model_copy(update={"claims": claims}), notes
 

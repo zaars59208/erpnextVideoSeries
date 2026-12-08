@@ -928,6 +928,28 @@ def test_a_quote_that_never_matches_is_kept_for_the_reviewer_not_failed() -> Non
     assert len(flagged) == 1 and claim["text"] in flagged[0]
 
 
+def test_a_scene_without_claims_is_repaired_then_flagged_for_the_reviewer() -> None:
+    """S02E02 run 6 shipped a scene with no claims, which failed CI on the lesson PR."""
+    plan = _plan_from_s02e01()
+    outputs = dict(zip([s["scene_id"] for s in plan["scenes"]], _scene_outputs(), strict=True))
+    bad = _documented_scene_id()
+    bare = {**copy.deepcopy(outputs[bad]), "claims": []}
+
+    def respond(kw: dict[str, Any], n: int) -> str:
+        if kw["response_format"]["json_schema"]["name"] == "lesson_plan":
+            return json.dumps(plan, ensure_ascii=False)
+        sid = _scene_id_of(kw)
+        return json.dumps(bare if sid == bad else outputs[sid], ensure_ascii=False)
+
+    result = LessonGenerator(_llm(FakeGroq(respond))[0]).generate(_brief())
+    assert result.ok, result.problems
+    assert result.lesson is not None
+    scene = next(s for s in result.lesson.scenes if s.scene_id == bad)
+    assert len(scene.claims) == 1 and scene.claims[0].kind.value != "documented"
+    assert scene.claims[0].text.startswith("CHECK:")
+    assert any(w.startswith(f"scene {bad}: CHECK: UNVERIFIED scene") for w in result.warnings)
+
+
 def test_a_scene_that_never_has_the_right_shape_still_fails() -> None:
     ids = [s["scene_id"] for s in _plan_from_s02e01()["scenes"]]
     result = LessonGenerator(_llm(FakeGroq(_by_scene({ids[3]: -1})))[0]).generate(_brief())
